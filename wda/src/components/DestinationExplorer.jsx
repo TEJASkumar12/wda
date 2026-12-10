@@ -133,14 +133,9 @@ function DestinationCard({
         </div>
 
         <div className="card-body d-flex flex-column">
-          <div className="d-flex justify-content-between align-items-start gap-2 mb-1">
-            <div>
-              <h5 className="card-title fw-bold mb-0">{place.name}</h5>
-              <small className="text-secondary">{locationLabel}</small>
-            </div>
-            <span className="fw-bold fs-6 text-primary text-nowrap">
-              ₹{place.price.toLocaleString("en-IN")}
-            </span>
+          <div className="mb-1">
+            <h5 className="card-title fw-bold mb-0">{place.name}</h5>
+            <small className="text-secondary">{locationLabel}</small>
           </div>
 
           <p className="card-text small text-secondary mt-2 mb-2">
