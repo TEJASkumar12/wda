@@ -1,180 +1,3 @@
-export const CITY_TARIFFS = {
-  Jaipur: {
-    auto: { label: "Auto Rickshaw", base: 25, perKm: 14 },
-    cab: { label: "City Cab", base: 45, perKm: 20 },
-    erickshaw: { label: "E-Rickshaw", base: 15, perKm: 10 }
-  },
-  "South Goa": {
-    auto: { label: "Auto Rickshaw", base: 35, perKm: 18 },
-    cab: { label: "Tourist Cab", base: 60, perKm: 24 },
-    erickshaw: { label: "Shuttle / Bike", base: 20, perKm: 11 }
-  },
-  Manali: {
-    auto: { label: "Auto Rickshaw", base: 40, perKm: 18 },
-    cab: { label: "Hill Cab", base: 70, perKm: 26 },
-    erickshaw: { label: "Shared Jeep", base: 25, perKm: 12 }
-  },
-  Rishikesh: {
-    auto: { label: "Auto Rickshaw", base: 25, perKm: 13 },
-    cab: { label: "City Cab", base: 45, perKm: 19 },
-    erickshaw: { label: "Vikram Tempo", base: 15, perKm: 9 }
-  },
-  Udaipur: {
-    auto: { label: "Auto Rickshaw", base: 25, perKm: 14 },
-    cab: { label: "City Cab", base: 45, perKm: 20 },
-    erickshaw: { label: "E-Rickshaw", base: 15, perKm: 10 }
-  },
-  Varanasi: {
-    auto: { label: "Auto Rickshaw", base: 20, perKm: 12 },
-    cab: { label: "City Cab", base: 40, perKm: 18 },
-    erickshaw: { label: "E-Rickshaw", base: 10, perKm: 8 }
-  },
-  Munnar: {
-    auto: { label: "Hill Auto", base: 30, perKm: 16 },
-    cab: { label: "Tourist Cab", base: 60, perKm: 22 },
-    erickshaw: { label: "KSRTC Feeder", base: 18, perKm: 10 }
-  },
-  Darjeeling: {
-    auto: { label: "Shared Taxi", base: 30, perKm: 15 },
-    cab: { label: "Hill Cab", base: 65, perKm: 24 },
-    erickshaw: { label: "Sumo Syndicate", base: 25, perKm: 12 }
-  },
-  Mumbai: {
-    auto: { label: "Kaali-Peeli / Auto", base: 23, perKm: 15 },
-    cab: { label: "City AC Cab", base: 50, perKm: 22 },
-    erickshaw: { label: "BEST Feeder Bus", base: 10, perKm: 5 }
-  },
-  "New Delhi": {
-    auto: { label: "Metered Auto", base: 30, perKm: 11 },
-    cab: { label: "City Cab", base: 45, perKm: 20 },
-    erickshaw: { label: "E-Rickshaw", base: 10, perKm: 8 }
-  },
-  Bengaluru: {
-    auto: { label: "Metered Auto", base: 30, perKm: 15 },
-    cab: { label: "City Cab", base: 55, perKm: 22 },
-    erickshaw: { label: "BMTC Feeder", base: 15, perKm: 7 }
-  },
-  Kolkata: {
-    auto: { label: "Yellow Taxi / Auto", base: 25, perKm: 14 },
-    cab: { label: "App Cab", base: 45, perKm: 19 },
-    erickshaw: { label: "Tram / E-Rickshaw", base: 10, perKm: 7 }
-  },
-  Chennai: {
-    auto: { label: "City Auto", base: 35, perKm: 18 },
-    cab: { label: "City Cab", base: 50, perKm: 21 },
-    erickshaw: { label: "MTC Shuttle", base: 12, perKm: 6 }
-  },
-  Hyderabad: {
-    auto: { label: "City Auto", base: 25, perKm: 14 },
-    cab: { label: "City Cab", base: 45, perKm: 20 },
-    erickshaw: { label: "Metro Feeder", base: 12, perKm: 7 }
-  },
-  Pune: {
-    auto: { label: "Metered Auto", base: 25, perKm: 15 },
-    cab: { label: "City Cab", base: 45, perKm: 20 },
-    erickshaw: { label: "PMPML Shuttle", base: 12, perKm: 6 }
-  },
-  Agra: {
-    auto: { label: "City Auto", base: 25, perKm: 14 },
-    cab: { label: "Tourist Cab", base: 50, perKm: 21 },
-    erickshaw: { label: "E-Rickshaw", base: 15, perKm: 9 }
-  },
-  Kochi: {
-    auto: { label: "Metered Auto", base: 30, perKm: 15 },
-    cab: { label: "Harbor Cab", base: 50, perKm: 21 },
-    erickshaw: { label: "Water Metro", base: 20, perKm: 6 }
-  },
-  Vadodara: {
-    auto: { label: "Metered Auto", base: 20, perKm: 12 },
-    cab: { label: "City Cab", base: 40, perKm: 18 },
-    erickshaw: { label: "Shared Auto", base: 12, perKm: 8 }
-  },
-  Nanded: {
-    auto: { label: "City Auto", base: 20, perKm: 12 },
-    cab: { label: "City Cab", base: 40, perKm: 18 },
-    erickshaw: { label: "Shared Auto", base: 10, perKm: 7 }
-  }
-};
-
-export const SCAM_ADVISORIES = {
-  Jaipur: [
-    "Drivers claiming Amber Fort is closed and redirecting tourists to commission gem shops.",
-    "Unmetered autos outside Sindhi Camp quoting flat ₹300 for 3 km."
-  ],
-  "South Goa": [
-    "Always record a 360-degree walkaround video before taking rental scooters.",
-    "Watch for inflated flat taxi quotes outside beach exits after 9 PM."
-  ],
-  Manali: [
-    "Avoid overpriced roadside snow-suit bundles before Solang barrier.",
-    "Verify official Atal Tunnel / Rohtang permit fees before paying agents."
-  ],
-  Rishikesh: [
-    "Confirm rafting photo/GoPro package pricing in writing before launch.",
-    "Shared Vikram tempos charge ₹20 flat between Tapovan and Ram Jhula."
-  ],
-  Udaipur: [
-    "Purchase City Palace & Lake Pichola boat tickets only at official counters.",
-    "Verify parking receipts near Fateh Sagar promenade."
-  ],
-  Varanasi: [
-    "Confirm boat ride duration and return drop-off point before stepping aboard.",
-    "Use shared e-rickshaws from Cantt Station to Godowlia Chowk for ₹20 per seat."
-  ],
-  Munnar: [
-    "Confirm full-day tea estate cab sightseeing routes upfront before departure.",
-    "Check official Eravikulam National Park bus entry tickets directly at the counter."
-  ],
-  Darjeeling: [
-    "Check fixed point-to-point syndicate tariff boards near Chowk Bazaar stand.",
-    "Book Darjeeling Himalayan Railway Joy Ride tickets only through official IRCTC portals."
-  ],
-  Mumbai: [
-    "Insist on the official electronic meter in suburban autos and South Mumbai kaali-peeli cabs.",
-    "Board suburban rail with UTS QR tickets to skip ticket counter queues."
-  ],
-  "New Delhi": [
-    "Use Delhi Metro or prepaid airport/railway booths instead of unmetered station touts.",
-    "Avoid unofficial travel 'information offices' near Connaught Place outer circle."
-  ],
-  Bengaluru: [
-    "Book Namma Yatri or metered autos during rain/peak hours instead of flat-rate quotes.",
-    "Verify BMTC Vayu Vajra bus bay timings directly inside official kiosks."
-  ],
-  Kolkata: [
-    "Prefer yellow metered cabs or app cabs and check no-baggage surcharge clarity beforehand.",
-    "Verify official Hooghly ferry counter rates at Prinsep/Babughat jetties."
-  ],
-  Chennai: [
-    "Confirm metered rates or official app fares before boarding at Egmore/Central gates.",
-    "Avoid unofficial temple 'VIP darshan' agents near Mylapore entrances."
-  ],
-  Hyderabad: [
-    "Ask auto drivers around Charminar to confirm total group fare before boarding.",
-    "Use official Telangana Tourism counters at Golconda Fort for audio guides."
-  ],
-  Pune: [
-    "Insist on the auto meter tariff chart across Deccan, FC Road, and Swargate.",
-    "Confirm Sinhagad plateau ghat jeep sharing rates before departing the base stand."
-  ],
-  Agra: [
-    "Buy Taj Mahal and Agra Fort tickets only via official ASI portals or East/West gates.",
-    "Skip unlicensed marble-shop guides claiming shortened Monument hours."
-  ],
-  Kochi: [
-    "Negotiate tuk-tuk half-day heritage loop rates upfront or ride the Kochi Water Metro.",
-    "Confirm Kathakali center official box office prices prior to showtime."
-  ],
-  Vadodara: [
-    "Use metered autos or Vitcos buses from Sayajigunj/Alkapuri stands.",
-    "Check official Laxmi Vilas Palace audio-tour inclusion fees at the gate."
-  ],
-  Nanded: [
-    "Board shared autos near Hazur Sahib Gate at standard ₹15-₹30 per-seat rates.",
-    "Verify official Darshan/Langar timings directly inside the Takht Sachkhand complex."
-  ]
-};
-
 export const CITY_BUS_STOPS = {
   Jaipur: [
     { id: "jpr-1", name: "Badi Chaupar Metro & Bus Stand", lat: 26.9219, lon: 75.8266 },
@@ -271,88 +94,88 @@ export const CITY_BUS_STOPS = {
 
 export const CITY_PICKUP_POINTS = {
   Mumbai: {
-    autoStand: { name: "CSMT / Churchgate Auto & Taxi Stand", distance: "0.6 km away" },
-    busStop: { name: "Hutatma Chowk / CST BEST Bus Depot", distance: "0.4 km away" }
+    autoStand: { name: "CSMT / Churchgate Auto & Taxi Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Hutatma Chowk / CST BEST Bus Depot", statusBadge: "City Transit Stop" }
   },
   Jaipur: {
-    autoStand: { name: "Sindhi Camp / MI Road Auto Stand", distance: "0.5 km away" },
-    busStop: { name: "Badi Chaupar JCTSL Metro & Bus Depot", distance: "0.4 km away" }
+    autoStand: { name: "Sindhi Camp / MI Road Auto Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Badi Chaupar JCTSL Metro & Bus Depot", statusBadge: "City Transit Stop" }
   },
   Manali: {
-    autoStand: { name: "Mall Road Union Auto & Cab Stand", distance: "0.4 km away" },
-    busStop: { name: "Manali HRTC Main Bus Terminal", distance: "0.3 km away" }
+    autoStand: { name: "Mall Road Union Auto & Cab Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Manali HRTC Main Bus Terminal", statusBadge: "City Transit Stop" }
   },
   "South Goa": {
-    autoStand: { name: "Palolem Beach Junction Auto & Cab Point", distance: "0.5 km away" },
-    busStop: { name: "Canacona Kadamba KTCL Bus Depot", distance: "0.7 km away" }
+    autoStand: { name: "Palolem Beach Junction Auto & Cab Point", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Canacona Kadamba KTCL Bus Depot", statusBadge: "City Transit Stop" }
   },
   "New Delhi": {
-    autoStand: { name: "Connaught Place Outer Circle Auto Stand", distance: "0.5 km away" },
-    busStop: { name: "Rajiv Chowk / DTC Central Bus Terminal", distance: "0.3 km away" }
+    autoStand: { name: "Connaught Place Outer Circle Auto Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Rajiv Chowk / DTC Central Bus Terminal", statusBadge: "City Transit Stop" }
   },
   Bengaluru: {
-    autoStand: { name: "MG Road Metro Feeder Auto Stand", distance: "0.4 km away" },
-    busStop: { name: "Kempegowda (Majestic) BMTC Bus Terminus", distance: "0.6 km away" }
+    autoStand: { name: "MG Road Metro Feeder Auto Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Kempegowda (Majestic) BMTC Bus Terminus", statusBadge: "City Transit Stop" }
   },
   Udaipur: {
-    autoStand: { name: "Hathipole Gate Auto & Heritage Shuttle Point", distance: "0.5 km away" },
-    busStop: { name: "Udiapol RSRTC Main City Bus Depot", distance: "0.4 km away" }
+    autoStand: { name: "Hathipole Gate Auto & Heritage Shuttle Point", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Udiapol RSRTC Main City Bus Depot", statusBadge: "City Transit Stop" }
   },
   Agra: {
-    autoStand: { name: "Shilpgram East Gate Auto & EV Stand", distance: "0.6 km away" },
-    busStop: { name: "Idgah / Agra Cantt Tourist Bus Stop", distance: "0.5 km away" }
+    autoStand: { name: "Shilpgram East Gate Auto & EV Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Idgah / Agra Cantt Tourist Bus Stop", statusBadge: "City Transit Stop" }
   },
   Varanasi: {
-    autoStand: { name: "Godowlia Chowk E-Rickshaw & Auto Stand", distance: "0.4 km away" },
-    busStop: { name: "Varanasi Cantt City Shuttle Bus Depot", distance: "0.6 km away" }
+    autoStand: { name: "Godowlia Chowk E-Rickshaw & Auto Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Varanasi Cantt City Shuttle Bus Depot", statusBadge: "City Transit Stop" }
   },
   Rishikesh: {
-    autoStand: { name: "Tapovan Badrinath Road Auto Stand", distance: "0.5 km away" },
-    busStop: { name: "Rishikesh GMOU Main Bus Stand", distance: "0.4 km away" }
+    autoStand: { name: "Tapovan Badrinath Road Auto Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Rishikesh GMOU Main Bus Stand", statusBadge: "City Transit Stop" }
   },
   Munnar: {
-    autoStand: { name: "Old Munnar Market Auto & Jeep Stand", distance: "0.5 km away" },
-    busStop: { name: "Munnar Town KSRTC Bus Depot", distance: "0.3 km away" }
+    autoStand: { name: "Old Munnar Market Auto & Jeep Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Munnar Town KSRTC Bus Depot", statusBadge: "City Transit Stop" }
   },
   Darjeeling: {
-    autoStand: { name: "Chowk Bazaar Syndicate Taxi & Auto Stand", distance: "0.5 km away" },
-    busStop: { name: "Darjeeling NBSTC Hill Bus Stand", distance: "0.4 km away" }
+    autoStand: { name: "Chowk Bazaar Syndicate Taxi & Auto Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Darjeeling NBSTC Hill Bus Stand", statusBadge: "City Transit Stop" }
   },
   Kolkata: {
-    autoStand: { name: "Esplanade / Park Street Auto & Taxi Stand", distance: "0.4 km away" },
-    busStop: { name: "Esplanade WBTC Central Bus Terminus", distance: "0.3 km away" }
+    autoStand: { name: "Esplanade / Park Street Auto & Taxi Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Esplanade WBTC Central Bus Terminus", statusBadge: "City Transit Stop" }
   },
   Chennai: {
-    autoStand: { name: "Mylapore Kapaleeshwarar Tank Auto Stand", distance: "0.5 km away" },
-    busStop: { name: "Broadway / Marina MTC Bus Stand", distance: "0.4 km away" }
+    autoStand: { name: "Mylapore Kapaleeshwarar Tank Auto Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Broadway / Marina MTC Bus Stand", statusBadge: "City Transit Stop" }
   },
   Hyderabad: {
-    autoStand: { name: "Charminar / Laad Bazaar Auto Stand", distance: "0.5 km away" },
-    busStop: { name: "MGBS / Tank Bund TSRTC Bus Stop", distance: "0.6 km away" }
+    autoStand: { name: "Charminar / Laad Bazaar Auto Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "MGBS / Tank Bund TSRTC Bus Stop", statusBadge: "City Transit Stop" }
   },
   Pune: {
-    autoStand: { name: "Deccan Gymkhana / FC Road Auto Stand", distance: "0.4 km away" },
-    busStop: { name: "Shaniwar Wada PMPML City Bus Stop", distance: "0.3 km away" }
+    autoStand: { name: "Deccan Gymkhana / FC Road Auto Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Shaniwar Wada PMPML City Bus Stop", statusBadge: "City Transit Stop" }
   },
   Kochi: {
-    autoStand: { name: "Fort Kochi Princess Street Auto Stand", distance: "0.4 km away" },
-    busStop: { name: "Ernakulam Jetty & Water Metro Terminal", distance: "0.5 km away" }
+    autoStand: { name: "Fort Kochi Princess Street Auto Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Ernakulam Jetty & Water Metro Terminal", statusBadge: "City Transit Stop" }
   },
   "Havelock Island": {
-    autoStand: { name: "Havelock Bazaar Auto & Cab Point", distance: "0.6 km away" },
-    busStop: { name: "Havelock Jetty STS Island Bus Stand", distance: "0.4 km away" }
+    autoStand: { name: "Havelock Bazaar Auto & Cab Point", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Havelock Jetty STS Island Bus Stand", statusBadge: "City Transit Stop" }
   },
   "Spiti Valley": {
-    autoStand: { name: "Kaza Main Market Shared Cab Stand", distance: "0.5 km away" },
-    busStop: { name: "Kaza HRTC Mountain Bus Terminal", distance: "0.4 km away" }
+    autoStand: { name: "Kaza Main Market Shared Cab Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Kaza HRTC Mountain Bus Terminal", statusBadge: "City Transit Stop" }
   },
   Vadodara: {
-    autoStand: { name: "Sayajigunj Station Circle Auto Stand", distance: "0.5 km away" },
-    busStop: { name: "Alkapuri / Vitcos Central Bus Stop", distance: "0.4 km away" }
+    autoStand: { name: "Sayajigunj Station Circle Auto Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Alkapuri / Vitcos Central Bus Stop", statusBadge: "City Transit Stop" }
   },
   Nanded: {
-    autoStand: { name: "Hazur Sahib Gate Auto Stand", distance: "0.4 km away" },
-    busStop: { name: "Vazirabad / Nanded MSRTC Bus Stand", distance: "0.5 km away" }
+    autoStand: { name: "Hazur Sahib Gate Auto Stand", statusBadge: "Local Transit Hub" },
+    busStop: { name: "Vazirabad / Nanded MSRTC Bus Stand", statusBadge: "City Transit Stop" }
   }
 };
 

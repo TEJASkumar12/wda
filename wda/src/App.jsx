@@ -5,6 +5,7 @@ import {
   filterAndSortDestinations,
   findCityByQuery
 } from "./utils/travelLogic";
+import { fetchLandmarkImage } from "./utils/landmarkImages";
 import Navbar from "./components/Navbar";
 import HeroSection from "./components/HeroSection";
 import DestinationExplorer from "./components/DestinationExplorer";
@@ -15,54 +16,40 @@ import CommuteAndScamGuard from "./components/CommuteAndScamGuard";
 import ItineraryPlanner from "./components/ItineraryPlanner";
 import HotelComparator from "./components/HotelComparator";
 import WalletAndSosPass from "./components/WalletAndSosPass";
+import ApiConfigModal from "./components/ApiConfigModal";
+import {
+  clearApiConfig,
+  getActiveProviderCount,
+  getApiConfig,
+  saveApiConfig
+} from "./services/api-service";
 
-const DEFAULT_ITINERARY = [
-  {
-    instanceId: "seed-1",
-    day: 1,
-    id: "jaipur-amber-fort",
-    name: "Amber Fort",
-    category: "Heritage",
-    price: 1500,
-    fatiguePoints: 34
-  },
-  {
-    instanceId: "seed-2",
-    day: 1,
-    id: "jaipur-hawa-mahal",
-    name: "Hawa Mahal",
-    category: "Heritage",
-    price: 800,
-    fatiguePoints: 18
-  },
-  {
-    instanceId: "seed-3",
-    day: 2,
-    id: "manali-solang-valley",
-    name: "Solang Valley",
-    category: "Adventure",
-    price: 2500,
-    fatiguePoints: 40
-  },
-  {
-    instanceId: "seed-4",
-    day: 2,
-    id: "rishikesh-rafting",
-    name: "Shivpuri Ganga White-Water Rafting",
-    category: "Adventure",
-    price: 1600,
-    fatiguePoints: 42
-  },
-  {
-    instanceId: "seed-5",
-    day: 3,
-    id: "south-goa-palolem",
-    name: "Palolem Beach",
-    category: "Beach",
-    price: 1200,
-    fatiguePoints: 15
+const WISHLIST_STORAGE_KEY = "gotrip_wishlist_v2";
+const ITINERARY_STORAGE_KEY = "gotrip_itinerary_v2";
+const LEGACY_STORAGE_KEYS = ["gotrip_wishlist", "gotrip_itinerary", "wishlist", "itinerary"];
+
+function readStoredList(storageKey) {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return [];
+    LEGACY_STORAGE_KEYS.forEach((legacyKey) => window.localStorage.removeItem(legacyKey));
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item) => item && !String(item.instanceId || "").startsWith("seed-"));
+  } catch {
+    return [];
   }
-];
+}
+
+function writeStoredList(storageKey, items) {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.setItem(storageKey, JSON.stringify(items));
+  } catch {
+    return;
+  }
+}
 
 function createInstanceId() {
   return `item-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
@@ -76,11 +63,22 @@ export default function App() {
   const [maxBudget, setMaxBudget] = useState(5000);
   const [selectedCity, setSelectedCity] = useState(CITIES[1]);
   const [hotelCityFilter, setHotelCityFilter] = useState("Jaipur");
-  const [wishlist, setWishlist] = useState([DESTINATIONS[5], DESTINATIONS[10]]);
+  const [wishlist, setWishlist] = useState(() => readStoredList(WISHLIST_STORAGE_KEY));
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [activeDay, setActiveDay] = useState(1);
-  const [itinerary, setItinerary] = useState(DEFAULT_ITINERARY);
+  const [itinerary, setItinerary] = useState(() => readStoredList(ITINERARY_STORAGE_KEY));
+  const [landmarkImages, setLandmarkImages] = useState({});
+  const [apiConfig, setApiConfig] = useState(() => getApiConfig());
+  const [isApiModalOpen, setIsApiModalOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
+
+  useEffect(() => {
+    writeStoredList(WISHLIST_STORAGE_KEY, wishlist);
+  }, [wishlist]);
+
+  useEffect(() => {
+    writeStoredList(ITINERARY_STORAGE_KEY, itinerary);
+  }, [itinerary]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-bs-theme", isDark ? "dark" : "light");
@@ -179,7 +177,7 @@ export default function App() {
   };
 
   const handleAddToItinerary = (place, targetDay = activeDay) => {
-    const safeDay = Math.max(1, Math.min(3, Number(targetDay) || 1));
+    const safeDay = Math.max(1, Math.min(20, Number(targetDay) || 1));
     const entry = {
       instanceId: createInstanceId(),
       day: safeDay,
@@ -198,6 +196,28 @@ export default function App() {
     setItinerary((prev) => prev.filter((item) => item.instanceId !== instanceId));
   };
 
+  const handleResolveLandmarkImage = (placeId, url) => {
+    if (!placeId || !url) return;
+    setLandmarkImages((prev) => (prev[placeId] === url ? prev : { ...prev, [placeId]: url }));
+  };
+
+  useEffect(() => {
+    if (!isWishlistOpen || wishlist.length === 0) return undefined;
+    const controller = new AbortController();
+    wishlist.forEach((place) => {
+      if (!landmarkImages[place.id]) {
+        fetchLandmarkImage(place, controller.signal)
+          .then((url) => {
+            if (!controller.signal.aborted && url) {
+              handleResolveLandmarkImage(place.id, url);
+            }
+          })
+          .catch(() => {});
+      }
+    });
+    return () => controller.abort();
+  }, [isWishlistOpen, wishlist]);
+
   const handleReorderItineraryItem = (instanceId, delta) => {
     setItinerary((prev) => {
       const dayIndices = [];
@@ -215,6 +235,18 @@ export default function App() {
     });
   };
 
+  const handleSaveApiConfig = (nextCfg) => {
+    const saved = saveApiConfig(nextCfg);
+    setApiConfig(saved);
+    setToastMsg("Hotel API configuration updated for this session");
+  };
+
+  const handleClearApiConfig = () => {
+    const cleared = clearApiConfig();
+    setApiConfig(cleared);
+    setToastMsg("API keys cleared; using live OpenStreetMap + Google Hotels directory");
+  };
+
   return (
     <div className="min-vh-100 d-flex flex-column">
       <Navbar
@@ -224,12 +256,23 @@ export default function App() {
         onOpenWishlist={() => setIsWishlistOpen(true)}
         onGoHome={handleGoHome}
         onOpenSection={openSection}
+        apiKeyCount={getActiveProviderCount(apiConfig)}
+        onOpenApiConfig={() => setIsApiModalOpen(true)}
+      />
+
+      <ApiConfigModal
+        isOpen={isApiModalOpen}
+        config={apiConfig}
+        onSave={handleSaveApiConfig}
+        onClear={handleClearApiConfig}
+        onClose={() => setIsApiModalOpen(false)}
       />
 
       <WishlistOffcanvas
         isOpen={isWishlistOpen}
         onClose={() => setIsWishlistOpen(false)}
         wishlist={wishlist}
+        landmarkImages={landmarkImages}
         onRemove={handleRemoveWishlist}
         onAddToItinerary={(place) => {
           handleAddToItinerary(place, activeDay);
@@ -288,6 +331,8 @@ export default function App() {
               onOpenHotelsForCity={handleOpenHotelsForCity}
               onBackToHero={handleGoHome}
               activeDay={activeDay}
+              landmarkImages={landmarkImages}
+              onResolveImage={handleResolveLandmarkImage}
             />
 
             <section id="map-weather" className="gt-section gt-section-alt">
@@ -340,8 +385,11 @@ export default function App() {
 
             <HotelComparator
               hotels={HOTELS}
+              knownCities={CITIES}
               activeCity={hotelCityFilter}
               onCityChange={setHotelCityFilter}
+              apiConfig={apiConfig}
+              onOpenApiConfig={() => setIsApiModalOpen(true)}
             />
 
             <WalletAndSosPass selectedCity={selectedCity} />

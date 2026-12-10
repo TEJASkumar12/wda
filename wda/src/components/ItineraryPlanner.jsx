@@ -1,5 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { computeDayMetrics, getItineraryDaysList, getLightRecommendations } from "../utils/travelLogic";
+import {
+  computeDayMetrics,
+  getItineraryDaysList,
+  getLightRecommendations,
+  MAX_TRIP_DAYS
+} from "../utils/travelLogic";
 
 export default function ItineraryPlanner({
   destinations,
@@ -12,6 +17,13 @@ export default function ItineraryPlanner({
   onReorderItem
 }) {
   const [quickSpotId, setQuickSpotId] = useState(selectedCity?.id || destinations[0]?.id || "");
+  const [tripDays, setTripDays] = useState(3);
+
+  useEffect(() => {
+    const maxItemDay = itinerary.reduce((max, item) => Math.max(max, Number(item.day) || 1), 3);
+    const highestNeeded = Math.min(MAX_TRIP_DAYS, Math.max(maxItemDay, Number(activeDay) || 1));
+    setTripDays((prev) => (highestNeeded > prev ? highestNeeded : prev));
+  }, [itinerary, activeDay]);
 
   useEffect(() => {
     const exactMatch = destinations.find((d) => d.id === selectedCity?.id);
@@ -26,7 +38,7 @@ export default function ItineraryPlanner({
     }
   }, [selectedCity?.id, selectedCity?.city, destinations]);
 
-  const daysList = getItineraryDaysList(itinerary);
+  const daysList = getItineraryDaysList(itinerary, tripDays, activeDay);
   const metrics = computeDayMetrics(itinerary, activeDay);
   const lightSpots = getLightRecommendations(destinations).slice(0, 4);
 
@@ -48,9 +60,31 @@ export default function ItineraryPlanner({
               Monitor cumulative walking intensity per day and swap strenuous stops for relaxing spots.
             </p>
           </div>
-          <span className="badge rounded-pill text-bg-dark fs-6 px-3 py-2" data-testid="itinerary-total-cost">
-            Total Trip Cost: ₹{metrics.totalTripCost.toLocaleString("en-IN")}
-          </span>
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <div className="input-group input-group-sm" style={{ width: "auto" }}>
+              <label htmlFor="trip-days-input" className="input-group-text fw-semibold">
+                Trip Days (1–{MAX_TRIP_DAYS})
+              </label>
+              <input
+                id="trip-days-input"
+                type="number"
+                min="1"
+                max={MAX_TRIP_DAYS}
+                className="form-control"
+                style={{ minWidth: "68px", maxWidth: "74px" }}
+                value={tripDays}
+                data-testid="trip-days-input"
+                onChange={(e) => {
+                  const next = Math.min(MAX_TRIP_DAYS, Math.max(1, Number(e.target.value) || 1));
+                  setTripDays(next);
+                  if (activeDay > next) onSelectDay(next);
+                }}
+              />
+            </div>
+            <span className="badge rounded-pill text-bg-dark fs-6 px-3 py-2" data-testid="itinerary-total-cost">
+              Total Trip Cost: ₹{metrics.totalTripCost.toLocaleString("en-IN")}
+            </span>
+          </div>
         </div>
 
         <div className="card gt-surface-card p-3 p-md-4">
@@ -75,6 +109,23 @@ export default function ItineraryPlanner({
             </ul>
 
             <div className="d-flex flex-wrap gap-2 align-items-center">
+              <select
+                className="form-select form-select-sm w-auto"
+                aria-label="Target itinerary day"
+                data-testid="itinerary-day-select"
+                value={activeDay}
+                onChange={(e) => {
+                  const chosenDay = Math.min(MAX_TRIP_DAYS, Math.max(1, Number(e.target.value) || 1));
+                  if (chosenDay > tripDays) setTripDays(chosenDay);
+                  onSelectDay(chosenDay);
+                }}
+              >
+                {Array.from({ length: MAX_TRIP_DAYS }, (_, i) => i + 1).map((d) => (
+                  <option key={d} value={d}>
+                    Day {d}
+                  </option>
+                ))}
+              </select>
               <select
                 className="form-select form-select-sm w-auto"
                 aria-label="Choose destination to add"
@@ -104,7 +155,7 @@ export default function ItineraryPlanner({
           <div className="p-3 rounded my-3" style={{ backgroundColor: "var(--gt-surface-muted)" }}>
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
               <span className="fw-semibold">
-                Day {activeDay} Fatigue Score:{" "}
+                Day {activeDay} ({metrics.dayItems.length} item{metrics.dayItems.length === 1 ? "" : "s"}) &bull; Fatigue Score:{" "}
                 <strong data-testid="fatigue-score-value">{metrics.fatigueScore}</strong> / 100 &bull; Day Cost:{" "}
                 <strong>₹{metrics.dayCost.toLocaleString("en-IN")}</strong>
               </span>
@@ -160,8 +211,8 @@ export default function ItineraryPlanner({
           </div>
 
           {metrics.dayItems.length === 0 ? (
-            <div className="text-center text-secondary py-4">
-              No spots scheduled on Day {activeDay} yet. Add destinations from Explorer or the selector above.
+            <div className="text-center text-secondary py-4" data-testid="itinerary-empty-state">
+              No places added yet. Select a spot from the dropdown above or click + Add on any Explore card.
             </div>
           ) : (
             <ul className="list-group">

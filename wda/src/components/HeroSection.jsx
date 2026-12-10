@@ -30,8 +30,8 @@ export default function HeroSection({
             </h1>
             <p className="lead gt-hero-subtitle mb-4">
               Search any city in India to discover local attractions, view seasonal weather guides,
-              avoid local transit overcharges, track trip fatigue, and compare real hotel deals across
-              Goibibo, Agoda, and MakeMyTrip.
+              locate transit hubs &amp; bus stops, track trip fatigue, and compare live hotel rates via
+              Amadeus, LiteAPI, and Google Hotels.
             </p>
 
             <form
@@ -64,9 +64,9 @@ export default function HeroSection({
               <button
                 type="button"
                 className="btn rounded-pill px-4 fw-semibold gt-hero-secondary-btn"
-                onClick={() => onOpenSection("commute-guard")}
+                onClick={() => onOpenSection("itinerary")}
               >
-                Fare Scam Guard
+                Plan Itinerary
               </button>
               <span className="gt-hero-chevrons ms-auto d-none d-md-inline-block" aria-hidden="true">
                 &rsaquo;&rsaquo;&rsaquo;&rsaquo;&rsaquo;

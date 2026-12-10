@@ -1,47 +1,178 @@
 import React, { useEffect, useState } from "react";
-import { analyzeHotelOffers, generateHotelsForCity, sortAndFilterHotels } from "../utils/travelLogic";
+import { analyzeHotelOffers, sortAndFilterHotels } from "../utils/travelLogic";
+import {
+  buildGoogleHotelsUrl,
+  fetchLiveHotels,
+  getHotelArchitecturePhoto,
+  prebookLiteApiOffer
+} from "../services/api-service";
+import BookingVoucherModal from "./BookingVoucherModal";
+
+function formatOfferRef(offerId) {
+  const raw = String(offerId || "").trim();
+  if (!raw) return "N/A";
+  return raw.length > 12 ? `${raw.slice(0, 12)}...` : raw;
+}
+
+function formatIsoOffsetDays(days) {
+  const dt = new Date();
+  dt.setDate(dt.getDate() + days);
+  return dt.toISOString().slice(0, 10);
+}
+
+function computeStayNights(checkIn, checkOut) {
+  const start = new Date(checkIn);
+  const end = new Date(checkOut);
+  const diff = Math.round((end.getTime() - start.getTime()) / 86400000);
+  return Number.isFinite(diff) && diff >= 1 ? diff : 1;
+}
 
 export default function HotelComparator({
-  hotels,
+  hotels = [],
+  knownCities = [],
   activeCity = "",
-  onCityChange
+  onCityChange,
+  apiConfig = {},
+  onOpenApiConfig
 }) {
-  const [cityInput, setCityInput] = useState(activeCity);
+  const [cityInput, setCityInput] = useState(activeCity || "Jaipur");
+  const [checkIn, setCheckIn] = useState(() => formatIsoOffsetDays(7));
+  const [checkOut, setCheckOut] = useState(() => formatIsoOffsetDays(10));
+  const [guests, setGuests] = useState(2);
   const [sortBy, setSortBy] = useState("rating-desc");
   const [minRating, setMinRating] = useState(0);
 
+  const [liveHotels, setLiveHotels] = useState([]);
+  const [providerSource, setProviderSource] = useState("Loading live hotel rates...");
+  const [resolvedLocation, setResolvedLocation] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const [activeBooking, setActiveBooking] = useState(null);
+  const [bookingLoadingId, setBookingLoadingId] = useState("");
+
   useEffect(() => {
-    setCityInput(activeCity);
+    if (activeCity && activeCity !== cityInput) {
+      setCityInput(activeCity);
+    }
   }, [activeCity]);
 
-  const query = cityInput.trim();
-  const cityHotels = generateHotelsForCity(query, hotels);
-  const displayedHotels = sortAndFilterHotels(cityHotels, { sortBy, minRating });
+  const queryCity = cityInput.trim() || "Jaipur";
+  const nights = computeStayNights(checkIn, checkOut);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setIsLoading(true);
+      fetchLiveHotels({
+        cityName: queryCity,
+        knownCities,
+        curatedHotels: hotels,
+        checkIn,
+        checkOut,
+        guests,
+        nights,
+        config: apiConfig,
+        signal: controller.signal
+      })
+        .then((result) => {
+          if (controller.signal.aborted) return;
+          setLiveHotels(result.hotels || []);
+          setProviderSource(result.source || "Google Hotels Live");
+          setResolvedLocation(result.location || null);
+          setIsLoading(false);
+        })
+        .catch((err) => {
+          if (err?.name === "AbortError") return;
+          setIsLoading(false);
+        });
+    }, 240);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [
+    queryCity,
+    checkIn,
+    checkOut,
+    guests,
+    nights,
+    apiConfig.amadeusClientId,
+    apiConfig.amadeusClientSecret,
+    apiConfig.amadeusBearerToken,
+    apiConfig.liteApiKey,
+    apiConfig.googlePlacesKey,
+    apiConfig.geoapifyKey
+  ]);
+
+  const displayedHotels = sortAndFilterHotels(liveHotels, { sortBy, minRating });
+
+  const handleBookHotel = async (hotel) => {
+    setBookingLoadingId(hotel.id);
+    let prebookData = null;
+
+    if (hotel.providerType === "liteapi" && apiConfig.liteApiKey) {
+      prebookData = await prebookLiteApiOffer({
+        offerId: hotel.offerId,
+        liteApiKey: apiConfig.liteApiKey
+      });
+    }
+
+    setBookingLoadingId("");
+
+    const finalCheckoutUrl = prebookData?.checkoutUrl || hotel.checkoutUrl;
+    if (finalCheckoutUrl) {
+      window.open(finalCheckoutUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
+
+    setActiveBooking({
+      hotel,
+      offerId: hotel.offerId,
+      prebookId: prebookData?.prebookId || "",
+      checkoutUrl: "",
+      checkIn,
+      checkOut,
+      nights,
+      guests
+    });
+  };
 
   return (
     <section id="hotels" className="gt-section">
       <div className="container">
         <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
           <div>
-            <span className="gt-section-kicker">Multi-Platform Local Hotel Comparison</span>
+            <span className="gt-section-kicker">Verified Live Hotel Rates &amp; Instant Checkout</span>
             <h2 className="fw-bold mb-1">
-              {query ? `Hotels in ${query}` : "Compare Hotel Deals & Savings"}
+              {queryCity ? `Live Hotels in ${resolvedLocation?.cityName || queryCity}` : "Live Hotel Booking Deals"}
             </h2>
             <p className="text-secondary mb-0">
-              Showing {displayedHotels.length} hotels with star ratings, amenities, and lowest nightly rates across
-              Goibibo, Agoda, and MakeMyTrip.
+              Connected to Amadeus Live Hotel Offers, LiteAPI Instant Book, and Google Hotels Live for exact INR room pricing.
             </p>
           </div>
-          <span className="badge rounded-pill text-bg-primary px-3 py-2" data-testid="hotel-count-badge">
-            {displayedHotels.length} Hotel{displayedHotels.length === 1 ? "" : "s"} Shown
-          </span>
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            {onOpenApiConfig && (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-primary rounded-pill"
+                onClick={onOpenApiConfig}
+                data-testid="open-hotel-api-config"
+              >
+                Configure Live Hotel APIs
+              </button>
+            )}
+            <span className="badge rounded-pill text-bg-primary px-3 py-2" data-testid="hotel-count-badge">
+              {displayedHotels.length} Propert{displayedHotels.length === 1 ? "y" : "ies"}
+            </span>
+          </div>
         </div>
 
-        <div className="card gt-surface-card p-3 mb-4">
+        <div className="card gt-surface-card p-3 p-md-4 mb-4">
           <div className="row g-3 align-items-end">
-            <div className="col-12 col-lg-5">
+            <div className="col-12 col-md-4">
               <label htmlFor="hotel-city-search" className="form-label small fw-semibold mb-1">
-                Search Hotels by Indian City
+                Destination Indian City
               </label>
               <input
                 id="hotel-city-search"
@@ -53,13 +184,65 @@ export default function HotelComparator({
                   setCityInput(val);
                   if (onCityChange) onCityChange(val);
                 }}
-                placeholder="Type an Indian city (e.g. Mumbai, Jaipur, Manali, Udaipur)..."
+                placeholder="Type any Indian city (e.g. Mumbai, Jaipur, Manali)..."
               />
             </div>
 
-            <div className="col-6 col-lg-3">
+            <div className="col-6 col-md-2">
+              <label htmlFor="hotel-checkin" className="form-label small fw-semibold mb-1">
+                Check-In
+              </label>
+              <input
+                id="hotel-checkin"
+                type="date"
+                className="form-control"
+                value={checkIn}
+                onChange={(e) => {
+                  const nextIn = e.target.value;
+                  setCheckIn(nextIn);
+                  if (nextIn >= checkOut) {
+                    const nextOut = new Date(nextIn);
+                    nextOut.setDate(nextOut.getDate() + 1);
+                    setCheckOut(nextOut.toISOString().slice(0, 10));
+                  }
+                }}
+              />
+            </div>
+
+            <div className="col-6 col-md-2">
+              <label htmlFor="hotel-checkout" className="form-label small fw-semibold mb-1">
+                Check-Out ({nights}N)
+              </label>
+              <input
+                id="hotel-checkout"
+                type="date"
+                className="form-control"
+                min={checkIn}
+                value={checkOut}
+                onChange={(e) => setCheckOut(e.target.value)}
+              />
+            </div>
+
+            <div className="col-6 col-md-2">
+              <label htmlFor="hotel-guests" className="form-label small fw-semibold mb-1">
+                Guests
+              </label>
+              <select
+                id="hotel-guests"
+                className="form-select"
+                value={guests}
+                onChange={(e) => setGuests(Number(e.target.value) || 2)}
+              >
+                <option value={1}>1 Guest</option>
+                <option value={2}>2 Guests</option>
+                <option value={3}>3 Guests</option>
+                <option value={4}>4 Guests</option>
+              </select>
+            </div>
+
+            <div className="col-6 col-md-2">
               <label htmlFor="hotel-sort-select" className="form-label small fw-semibold mb-1">
-                Sort Hotels By
+                Sort By
               </label>
               <select
                 id="hotel-sort-select"
@@ -69,17 +252,29 @@ export default function HotelComparator({
                 onChange={(e) => setSortBy(e.target.value)}
               >
                 <option value="rating-desc">Highest Rated</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-                <option value="savings-desc">Biggest Savings</option>
+                <option value="price-asc">Rate: Low to High</option>
+                <option value="price-desc">Rate: High to Low</option>
+                <option value="refundable">Free Cancellation First</option>
               </select>
             </div>
 
-            <div className="col-6 col-lg-4">
-              <div className="d-flex flex-wrap gap-1 justify-content-lg-end align-items-center mb-1">
-                <small className="text-secondary fw-semibold me-1">Rating:</small>
+            <div className="col-12 d-flex flex-wrap justify-content-between align-items-center gap-2 pt-1 border-top">
+              <div className="small text-secondary" data-testid="hotel-provider-status">
+                {isLoading ? (
+                  <span>Fetching live inventory &amp; INR rates for {queryCity}...</span>
+                ) : (
+                  <span>
+                    Provider: <strong>{providerSource}</strong>
+                    {resolvedLocation
+                      ? ` • ${resolvedLocation.lat.toFixed(2)}°N, ${resolvedLocation.lng.toFixed(2)}°E`
+                      : ""}
+                  </span>
+                )}
+              </div>
+
+              <div className="d-flex flex-wrap gap-1 align-items-center">
                 {[
-                  { label: "All", value: 0 },
+                  { label: "All Ratings", value: 0 },
                   { label: "4.0★+", value: 4.0 },
                   { label: "4.5★+", value: 4.5 }
                 ].map((opt) => (
@@ -95,31 +290,23 @@ export default function HotelComparator({
                   </button>
                 ))}
               </div>
-              <div className="d-flex flex-wrap gap-1 justify-content-lg-end">
-                {["Mumbai", "Jaipur", "Manali", "South Goa", "Udaipur"].map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    className={`btn btn-sm rounded-pill ${
-                      query.toLowerCase() === preset.toLowerCase() ? "gt-btn-accent" : "btn-outline-secondary"
-                    }`}
-                    onClick={() => {
-                      setCityInput(preset);
-                      if (onCityChange) onCityChange(preset);
-                    }}
-                  >
-                    {preset}
-                  </button>
-                ))}
-              </div>
             </div>
           </div>
         </div>
 
-        {displayedHotels.length === 0 ? (
+        {isLoading ? (
+          <div className="text-center py-5">
+            <div className="spinner-border text-primary mb-2" role="status" aria-hidden="true"></div>
+            <div className="small text-secondary fw-semibold">
+              Querying live hotel rates for {queryCity} ({nights} night{nights > 1 ? "s" : ""})...
+            </div>
+          </div>
+        ) : displayedHotels.length === 0 ? (
           <div className="alert alert-info text-center py-4" role="status" data-testid="no-hotels-msg">
-            No hotels match the selected rating filter in <strong>{query || "this city"}</strong>.
-            <div className="mt-2">
+            <div className="mb-2">
+              No hotels match the selected criteria in <strong>{queryCity}</strong>.
+            </div>
+            <div className="d-flex flex-wrap justify-content-center gap-2">
               <button
                 type="button"
                 className="btn btn-sm gt-btn-primary"
@@ -127,33 +314,85 @@ export default function HotelComparator({
               >
                 Reset Rating Filter
               </button>
+              <a
+                href={buildGoogleHotelsUrl({
+                  hotelName: "hotels",
+                  city: queryCity,
+                  checkIn,
+                  checkOut
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-sm btn-outline-primary"
+              >
+                Search {queryCity} on Google Hotels Live ↗
+              </a>
             </div>
           </div>
         ) : (
           <div className="row g-4" data-testid="hotels-grid">
-            {displayedHotels.map((hotel) => {
-              const analysis = analyzeHotelOffers(hotel);
-              if (!analysis.winningOffer) return null;
+            {displayedHotels.map((hotel, idx) => {
+              const stats = analyzeHotelOffers(hotel);
+              if (!stats.perNightInr) return null;
+
+              const badgeTone =
+                hotel.providerType === "amadeus"
+                  ? "text-bg-success"
+                  : hotel.providerType === "liteapi"
+                  ? "text-bg-primary"
+                  : "text-bg-info";
+
+              const isBookingBusy = bookingLoadingId === hotel.id;
+              const fallbackPhoto = getHotelArchitecturePhoto(idx);
+              const cardPhoto = hotel.image || fallbackPhoto;
 
               return (
                 <div key={hotel.id} className="col-12 col-md-6 col-lg-4">
-                  <article className="card h-100 gt-surface-card" data-testid={`hotel-card-${hotel.id}`}>
+                  <article className="card h-100 gt-surface-card overflow-hidden" data-testid={`hotel-card-${hotel.id}`}>
+                    <img
+                      src={cardPhoto}
+                      alt={hotel.name}
+                      className="card-img-top"
+                      style={{ height: "180px", objectFit: "cover" }}
+                      loading="lazy"
+                      onError={(e) => {
+                        if (!e.currentTarget.dataset.fallbackApplied) {
+                          e.currentTarget.dataset.fallbackApplied = "1";
+                          e.currentTarget.src = fallbackPhoto;
+                        }
+                      }}
+                    />
+
                     <div className="card-body d-flex flex-column">
-                      <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
-                        <div>
-                          <h5 className="card-title fw-bold mb-0">{hotel.name}</h5>
-                          <small className="text-secondary d-block">
-                            {hotel.city} &bull;{" "}
-                            <strong className="text-warning">★ {hotel.rating}</strong> ({hotel.reviewCount} reviews)
-                          </small>
-                        </div>
-                        <span className="badge text-bg-secondary">
-                          {analysis.offers.length} Site{analysis.offers.length === 1 ? "" : "s"}
+                      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <span className={`badge ${badgeTone}`} data-testid={`hotel-provider-${hotel.id}`}>
+                          {stats.providerBadge}
+                        </span>
+                        <span className="badge text-bg-warning">
+                          ★ {Number(hotel.rating).toFixed(1)} ({hotel.reviewCount})
                         </span>
                       </div>
 
+                      <h5 className="card-title fw-bold mb-1">{hotel.name}</h5>
+                      <small className="text-secondary d-block mb-2">{hotel.city}</small>
+
+                      <div
+                        className="p-2 rounded border small mb-2"
+                        style={{ backgroundColor: "var(--gt-surface-muted)" }}
+                      >
+                        <div className="fw-semibold">{stats.roomCategory}</div>
+                        <div
+                          className="text-secondary font-monospace text-truncate"
+                          style={{ fontSize: "0.75rem" }}
+                          title={String(hotel.offerId || "")}
+                          data-testid={`hotel-offer-ref-${hotel.id}`}
+                        >
+                          Offer Ref: {formatOfferRef(hotel.offerId)}
+                        </div>
+                      </div>
+
                       {Array.isArray(hotel.amenities) && hotel.amenities.length > 0 && (
-                        <div className="d-flex flex-wrap gap-1 mb-2">
+                        <div className="d-flex flex-wrap gap-1 mb-3">
                           {hotel.amenities.map((perk) => (
                             <span key={perk} className="gt-nearby-pill">
                               {perk}
@@ -162,68 +401,81 @@ export default function HotelComparator({
                         </div>
                       )}
 
-                      <div className="table-responsive my-2 flex-grow-1">
-                        <table className="table table-sm align-middle mb-0">
-                          <thead>
-                            <tr>
-                              <th>Platform</th>
-                              <th>Perks</th>
-                              <th className="text-end">Rate</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {analysis.offers.map((offer) => {
-                              const isLowest = offer.price === analysis.lowestPrice;
-                              return (
-                                <tr key={offer.site} className={isLowest ? "table-success" : ""}>
-                                  <td className="fw-semibold">
-                                    <a
-                                      href={offer.url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="text-decoration-none text-reset"
-                                    >
-                                      {offer.site}
-                                    </a>
-                                    {isLowest && (
-                                      <span className="badge text-bg-success ms-1">Lowest</span>
-                                    )}
-                                  </td>
-                                  <td className="small">
-                                    {offer.freeBreakfast ? "✓ B'fast " : ""}
-                                    {offer.freeCancellation ? "✓ Free Cancel" : "Standard"}
-                                  </td>
-                                  <td className="text-end fw-bold">
-                                    ₹{offer.price.toLocaleString("en-IN")}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
+                      <div className="mt-auto pt-2 border-top mb-3">
+                        <div className="d-flex justify-content-between align-items-baseline">
+                          <div>
+                            <small className="text-secondary d-block">Nightly Rate</small>
+                            <span className="fs-5 fw-bold text-primary">
+                              ₹{stats.perNightInr.toLocaleString("en-IN")}
+                            </span>
+                            <small className="text-secondary">/night</small>
+                          </div>
+                          <div className="text-end">
+                            <small className="text-secondary d-block">
+                              Total ({nights}N, {guests}G)
+                            </small>
+                            <strong className="text-success">
+                              ₹{stats.totalStayInr.toLocaleString("en-IN")}
+                            </strong>
+                          </div>
+                        </div>
                       </div>
 
-                      <div className="d-flex justify-content-between align-items-center mt-2 mb-3">
-                        {analysis.hasComparison && analysis.savings > 0 ? (
-                          <span className="text-success fw-bold small" data-testid={`hotel-savings-${hotel.id}`}>
-                            Save ₹{analysis.savings.toLocaleString("en-IN")}
-                          </span>
+                      <div className="d-grid gap-2">
+                        {hotel.providerType === "google_hotels" && hotel.googleHotelsUrl ? (
+                          <>
+                            <a
+                              href={hotel.googleHotelsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn gt-btn-primary w-100"
+                              data-testid={`book-hotel-${hotel.id}`}
+                            >
+                              Book at Exact Rate &rarr;
+                            </a>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-secondary w-100"
+                              onClick={() =>
+                                setActiveBooking({
+                                  hotel,
+                                  offerId: hotel.offerId,
+                                  prebookId: "",
+                                  checkoutUrl: "",
+                                  checkIn,
+                                  checkOut,
+                                  nights,
+                                  guests
+                                })
+                              }
+                            >
+                              View Rate Summary Voucher
+                            </button>
+                          </>
                         ) : (
-                          <span className="text-secondary small">Direct single-site listing</span>
+                          <>
+                            <button
+                              type="button"
+                              className="btn gt-btn-primary w-100"
+                              disabled={isBookingBusy}
+                              onClick={() => handleBookHotel(hotel)}
+                              data-testid={`book-hotel-${hotel.id}`}
+                            >
+                              {isBookingBusy ? "Preparing Rate Checkout..." : "Book at Exact Rate →"}
+                            </button>
+                            {hotel.googleHotelsUrl && (
+                              <a
+                                href={hotel.googleHotelsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn-sm btn-outline-secondary w-100"
+                              >
+                                Compare on Google Hotels Live ↗
+                              </a>
+                            )}
+                          </>
                         )}
-                        <span className="fw-bold text-primary">
-                          Best: ₹{analysis.lowestPrice.toLocaleString("en-IN")}/night
-                        </span>
                       </div>
-
-                      <a
-                        href={analysis.winningOffer.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn gt-btn-primary w-100 mt-auto"
-                      >
-                        Book on {analysis.winningOffer.site} &rarr;
-                      </a>
                     </div>
                   </article>
                 </div>
@@ -232,6 +484,8 @@ export default function HotelComparator({
           </div>
         )}
       </div>
+
+      <BookingVoucherModal bookingData={activeBooking} onClose={() => setActiveBooking(null)} />
     </section>
   );
 }

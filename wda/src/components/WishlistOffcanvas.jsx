@@ -1,9 +1,11 @@
 import React from "react";
+import { getCachedLandmarkImage, getCleanLandmarkFallback } from "../utils/landmarkImages";
 
 export default function WishlistOffcanvas({
   isOpen,
   onClose,
   wishlist,
+  landmarkImages = {},
   onRemove,
   onAddToItinerary
 }) {
@@ -30,16 +32,26 @@ export default function WishlistOffcanvas({
               <small>Click the heart button on any landmark card to save it here for your trip session.</small>
             </div>
           ) : (
-            wishlist.map((place) => (
+            wishlist.map((place) => {
+              const fallbackImg = getCleanLandmarkFallback(place);
+              const thumbSrc =
+                landmarkImages[place.id] || getCachedLandmarkImage(place.id) || fallbackImg;
+              return (
               <div key={place.id} className="card gt-surface-card p-2">
                 <div className="d-flex gap-2 align-items-center">
                   <img
-                    src={place.image}
-                    alt={place.name}
+                    src={thumbSrc}
+                    alt={`${place.name} in ${place.city}`}
                     width="64"
                     height="64"
                     className="rounded object-fit-cover flex-shrink-0"
                     loading="lazy"
+                    onError={(e) => {
+                      if (!e.currentTarget.dataset.fallbackApplied) {
+                        e.currentTarget.dataset.fallbackApplied = "1";
+                        e.currentTarget.src = fallbackImg;
+                      }
+                    }}
                   />
                   <div className="flex-grow-1 min-w-0">
                     <div className="fw-bold text-truncate">{place.name}</div>
@@ -65,7 +77,8 @@ export default function WishlistOffcanvas({
                   </div>
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

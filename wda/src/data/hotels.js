@@ -4,431 +4,208 @@ export const HOTELS = [
     name: "Zostel Heritage Jaipur",
     city: "Jaipur, India",
     rating: 4.7,
-    offers: [
-      {
-        site: "MakeMyTrip",
-        price: 3200,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?city=CTJAI&searchText=Zostel%20Jaipur&ref=gotrip_partner"
-      },
-      {
-        site: "Agoda",
-        price: 2850,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.agoda.com/search?text=Zostel%20Jaipur&utm_source=gotrip"
-      },
-      {
-        site: "Goibibo",
-        price: 3100,
-        freeBreakfast: false,
-        freeCancellation: true,
-        url: "https://www.goibibo.com/hotels/hotels-in-jaipur-ct/?q=Zostel%20Jaipur&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 2850,
+    roomCategory: "Deluxe Double Room • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Free Breakfast", "Rooftop Lounge", "Free Wi-Fi"]
   },
   {
     id: "palmgrove-goa",
     name: "Palm Grove Beach Resort",
     city: "South Goa, India",
     rating: 4.6,
-    offers: [
-      {
-        site: "MakeMyTrip",
-        price: 3600,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?city=CTGOI&searchText=Palm%20Grove%20South%20Goa&ref=gotrip_partner"
-      },
-      {
-        site: "Goibibo",
-        price: 4000,
-        freeBreakfast: false,
-        freeCancellation: true,
-        url: "https://www.goibibo.com/hotels/hotels-in-goa-ct/?q=Palm%20Grove%20South%20Goa&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 3600,
+    roomCategory: "Sea Breeze Cottage • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Beach Access", "Free Breakfast", "Free Wi-Fi"]
   },
   {
     id: "pinecrest-manali",
     name: "Pinecrest Mountain Lodge",
     city: "Manali, India",
     rating: 4.8,
-    offers: [
-      {
-        site: "Goibibo",
-        price: 2500,
-        freeBreakfast: true,
-        freeCancellation: false,
-        url: "https://www.goibibo.com/hotels/hotels-in-manali-ct/?q=Pinecrest%20Mountain%20Lodge&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 2500,
+    roomCategory: "Valley View Balcony Suite • Breakfast Included",
+    freeBreakfast: true,
+    freeCancellation: false,
+    amenities: ["Mountain View", "Free Breakfast", "Heated Rooms"]
   },
   {
     id: "ganga-rishikesh",
     name: "Ganga Kinare Riverside Retreat",
     city: "Rishikesh, India",
     rating: 4.7,
-    offers: [
-      {
-        site: "MakeMyTrip",
-        price: 2650,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?searchText=Ganga%20Kinare%20Rishikesh&ref=gotrip_partner"
-      },
-      {
-        site: "Agoda",
-        price: 2490,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.agoda.com/search?text=Ganga%20Kinare%20Rishikesh&utm_source=gotrip"
-      },
-      {
-        site: "Goibibo",
-        price: 2290,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.goibibo.com/hotels/hotels-in-rishikesh-ct/?q=Ganga%20Kinare%20Rishikesh&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 2290,
+    roomCategory: "Ganga Facing Executive Room • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Riverfront", "Yoga Deck", "Free Breakfast"]
   },
   {
     id: "udaipur-lakeview",
     name: "Pichola Haveli Retreat",
     city: "Udaipur, India",
     rating: 4.8,
-    offers: [
-      {
-        site: "Agoda",
-        price: 4200,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.agoda.com/search?text=Pichola%20Haveli%20Udaipur&utm_source=gotrip"
-      },
-      {
-        site: "MakeMyTrip",
-        price: 4650,
-        freeBreakfast: false,
-        freeCancellation: true,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?searchText=Pichola%20Haveli%20Udaipur&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 4200,
+    roomCategory: "Heritage Jharokha Suite • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Lake View", "Free Breakfast", "Pool"]
   },
   {
     id: "varanasi-ghat",
     name: "Kashi Heritage Ghat Stay",
     city: "Varanasi, India",
     rating: 4.6,
-    offers: [
-      {
-        site: "MakeMyTrip",
-        price: 2950,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?searchText=Kashi%20Heritage%20Varanasi&ref=gotrip_partner"
-      },
-      {
-        site: "Agoda",
-        price: 2680,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.agoda.com/search?text=Kashi%20Heritage%20Varanasi&utm_source=gotrip"
-      }
-    ]
+    perNightInr: 2680,
+    roomCategory: "Classic Twin Room • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Ghat Walk", "Free Breakfast", "24/7 Support"]
   },
   {
     id: "munnar-tea",
     name: "Cardamom Mist Tea Villa",
     city: "Munnar, India",
     rating: 4.7,
-    offers: [
-      {
-        site: "Goibibo",
-        price: 3400,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.goibibo.com/hotels/?q=Cardamom%20Mist%20Munnar&ref=gotrip_partner"
-      },
-      {
-        site: "MakeMyTrip",
-        price: 3750,
-        freeBreakfast: true,
-        freeCancellation: false,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?searchText=Cardamom%20Mist%20Munnar&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 3400,
+    roomCategory: "Tea Estate Veranda Room • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Hill View", "Free Breakfast", "Free Parking"]
   },
   {
     id: "darjeeling-ridge",
     name: "Kanchenjunga Crest Inn",
     city: "Darjeeling, India",
     rating: 4.5,
-    offers: [
-      {
-        site: "Agoda",
-        price: 3890,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.agoda.com/search?text=Kanchenjunga%20Crest%20Darjeeling&utm_source=gotrip"
-      },
-      {
-        site: "Goibibo",
-        price: 4100,
-        freeBreakfast: false,
-        freeCancellation: true,
-        url: "https://www.goibibo.com/hotels/?q=Kanchenjunga%20Crest%20Darjeeling&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 3890,
+    roomCategory: "Sunrise Ridge Double Room • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Sunrise Deck", "Free Breakfast", "Room Heater"]
   },
   {
     id: "mumbai-colaba",
     name: "Colaba Seafront Residency",
     city: "Mumbai, India",
     rating: 4.7,
-    offers: [
-      {
-        site: "MakeMyTrip",
-        price: 5400,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?searchText=Colaba%20Seafront%20Mumbai&ref=gotrip_partner"
-      },
-      {
-        site: "Agoda",
-        price: 4950,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.agoda.com/search?text=Colaba%20Seafront%20Mumbai&utm_source=gotrip"
-      },
-      {
-        site: "Goibibo",
-        price: 5190,
-        freeBreakfast: false,
-        freeCancellation: true,
-        url: "https://www.goibibo.com/hotels/?q=Colaba%20Seafront%20Mumbai&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 4950,
+    roomCategory: "Executive King Room • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Harbor View", "Free Breakfast", "Free Wi-Fi"]
   },
   {
     id: "delhi-connaught",
     name: "Connaught Heritage Suites",
     city: "New Delhi, India",
     rating: 4.6,
-    offers: [
-      {
-        site: "Agoda",
-        price: 4300,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.agoda.com/search?text=Connaught%20Heritage%20New%20Delhi&utm_source=gotrip"
-      },
-      {
-        site: "MakeMyTrip",
-        price: 4650,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?searchText=Connaught%20Heritage%20New%20Delhi&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 4300,
+    roomCategory: "Premier Central Suite • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Near Metro", "Free Breakfast", "24/7 Front Desk"]
   },
   {
     id: "bengaluru-indiranagar",
     name: "Indiranagar Canopy Stay",
     city: "Bengaluru, India",
     rating: 4.7,
-    offers: [
-      {
-        site: "Goibibo",
-        price: 3950,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.goibibo.com/hotels/?q=Indiranagar%20Canopy%20Bengaluru&ref=gotrip_partner"
-      },
-      {
-        site: "Agoda",
-        price: 3720,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.agoda.com/search?text=Indiranagar%20Canopy%20Bengaluru&utm_source=gotrip"
-      }
-    ]
+    perNightInr: 3720,
+    roomCategory: "Garden Studio Room • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["High-Speed Wi-Fi", "Free Breakfast", "Workspace"]
   },
   {
     id: "kolkata-parkstreet",
     name: "Park Street Colonial Inn",
     city: "Kolkata, India",
     rating: 4.6,
-    offers: [
-      {
-        site: "MakeMyTrip",
-        price: 3450,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?searchText=Park%20Street%20Kolkata&ref=gotrip_partner"
-      },
-      {
-        site: "Goibibo",
-        price: 3290,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.goibibo.com/hotels/?q=Park%20Street%20Kolkata&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 3290,
+    roomCategory: "Heritage Queen Room • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Central Metro", "Free Breakfast", "Cafe"]
   },
   {
     id: "chennai-mylapore",
     name: "Marina Breeze Boutique Hotel",
     city: "Chennai, India",
     rating: 4.6,
-    offers: [
-      {
-        site: "Agoda",
-        price: 3650,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.agoda.com/search?text=Marina%20Breeze%20Chennai&utm_source=gotrip"
-      },
-      {
-        site: "MakeMyTrip",
-        price: 3900,
-        freeBreakfast: false,
-        freeCancellation: true,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?searchText=Marina%20Breeze%20Chennai&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 3650,
+    roomCategory: "Coastal Deluxe Room • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Near Beach", "Free Breakfast", "AC Rooms"]
   },
   {
     id: "hyderabad-banjara",
     name: "Banjara Crest Residency",
     city: "Hyderabad, India",
     rating: 4.7,
-    offers: [
-      {
-        site: "MakeMyTrip",
-        price: 3800,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?searchText=Banjara%20Crest%20Hyderabad&ref=gotrip_partner"
-      },
-      {
-        site: "Goibibo",
-        price: 3550,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.goibibo.com/hotels/?q=Banjara%20Crest%20Hyderabad&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 3550,
+    roomCategory: "Club Double Room • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Banjara Hills", "Free Breakfast", "Gym"]
   },
   {
     id: "pune-deccan",
     name: "Deccan Elm Hotel",
     city: "Pune, India",
     rating: 4.6,
-    offers: [
-      {
-        site: "Agoda",
-        price: 3350,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.agoda.com/search?text=Deccan%20Elm%20Pune&utm_source=gotrip"
-      },
-      {
-        site: "MakeMyTrip",
-        price: 3600,
-        freeBreakfast: false,
-        freeCancellation: true,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?searchText=Deccan%20Elm%20Pune&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 3350,
+    roomCategory: "Superior Queen Room • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Express Check-in", "Free Breakfast", "Free Parking"]
   },
   {
     id: "agra-tajganj",
     name: "Mughal Courtyard Stay",
     city: "Agra, India",
     rating: 4.7,
-    offers: [
-      {
-        site: "Goibibo",
-        price: 3150,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.goibibo.com/hotels/?q=Mughal%20Courtyard%20Agra&ref=gotrip_partner"
-      },
-      {
-        site: "MakeMyTrip",
-        price: 3420,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?searchText=Mughal%20Courtyard%20Agra&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 3150,
+    roomCategory: "Taj Courtyard Deluxe • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Near East Gate", "Free Breakfast", "Rooftop"]
   },
   {
     id: "kochi-fort",
     name: "Fort Harbour Dutch Villa",
     city: "Kochi, India",
     rating: 4.7,
-    offers: [
-      {
-        site: "Agoda",
-        price: 4050,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.agoda.com/search?text=Fort%20Harbour%20Kochi&utm_source=gotrip"
-      },
-      {
-        site: "Goibibo",
-        price: 4300,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.goibibo.com/hotels/?q=Fort%20Harbour%20Kochi&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 4050,
+    roomCategory: "Colonial Courtyard Suite • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Fort Kochi", "Free Breakfast", "Free Wi-Fi"]
   },
   {
     id: "vadodara-alkapuri",
     name: "Alkapuri Sayaji Suites",
     city: "Vadodara, India",
     rating: 4.6,
-    offers: [
-      {
-        site: "MakeMyTrip",
-        price: 3250,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?searchText=Alkapuri%20Vadodara&ref=gotrip_partner"
-      },
-      {
-        site: "Agoda",
-        price: 2990,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.agoda.com/search?text=Alkapuri%20Vadodara&utm_source=gotrip"
-      }
-    ]
+    perNightInr: 2990,
+    roomCategory: "Executive Suite • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Near Station", "Free Breakfast", "Wi-Fi"]
   },
   {
     id: "nanded-vazirabad",
     name: "Godavari Darshan Inn",
     city: "Nanded, India",
     rating: 4.5,
-    offers: [
-      {
-        site: "Goibibo",
-        price: 2350,
-        freeBreakfast: true,
-        freeCancellation: true,
-        url: "https://www.goibibo.com/hotels/?q=Godavari%20Darshan%20Nanded&ref=gotrip_partner"
-      },
-      {
-        site: "MakeMyTrip",
-        price: 2590,
-        freeBreakfast: false,
-        freeCancellation: true,
-        url: "https://www.makemytrip.com/hotels/hotel-listing/?searchText=Godavari%20Darshan%20Nanded&ref=gotrip_partner"
-      }
-    ]
+    perNightInr: 2350,
+    roomCategory: "Family Deluxe Room • Free Cancellation",
+    freeBreakfast: true,
+    freeCancellation: true,
+    amenities: ["Near Hazur Sahib", "Free Breakfast", "24/7 Front Desk"]
   }
 ];

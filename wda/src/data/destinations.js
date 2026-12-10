@@ -14,7 +14,7 @@ export const CATEGORY_FALLBACK_IMAGES = {
 export const INDIAN_FALLBACK_PHOTOS = [
   "https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=900&q=80",
   "https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80",
+  "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80",
   "https://images.unsplash.com/photo-1587474260584-136574528ed5?auto=format&fit=crop&w=900&q=80",
   "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=900&q=80",
   "https://images.unsplash.com/photo-1544634076-a90160ddf44c?auto=format&fit=crop&w=900&q=80",
@@ -237,7 +237,7 @@ export const CITIES = [
     lat: 25.3176,
     lng: 82.9739,
     tagline: "Sacred Ganga ghats, sunrise river boats, evening Aarti ceremonies, and Buddhist stupas.",
-    image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80",
+    image: "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80",
     commuteHack: "Take shared e-rickshaws from Cantt Station to Godowlia Chowk for ₹20 per seat.",
     remoteTransit: false
   },
@@ -357,7 +357,7 @@ export const CITIES = [
     lat: 19.1663,
     lng: 77.3104,
     tagline: "Sacred Takht Sachkhand Hazur Sahib, Godavari riverfront fort walls, and cascading waterfalls.",
-    image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80",
+    image: "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80",
     commuteHack: "Use Nanded municipal shuttle autos around Vazirabad and Hazur Sahib Gate.",
     remoteTransit: false
   }
@@ -533,7 +533,7 @@ export const DESTINATIONS = [
     fatiguePoints: 14,
     lat: 26.953,
     lng: 75.8461,
-    image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80",
+    image: "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80",
     description:
       "An architectural water palace rising smoothly from the center of Man Sagar Lake framed by the Aravalli hills. Four submerged lower floors keep the top pavilion mirrored in calm waters. Ideal for a brisk lakeside stroll on the way to Amber Fort."
   },
@@ -883,7 +883,7 @@ export const DESTINATIONS = [
     fatiguePoints: 16,
     lat: 24.6019,
     lng: 73.674,
-    image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80",
+    image: "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80",
     description:
       "A picturesque artificial lake bordered by winding lakeside drives, boat-accessible Nehru Park, and distant Sajjangarh slopes. Locals stroll the Pal promenade every evening for kulhad coffee and corn. Visit Monsoon Palace uphill nearby for dusk city views."
   },
@@ -989,7 +989,7 @@ export const DESTINATIONS = [
     fatiguePoints: 22,
     lat: 25.3065,
     lng: 83.0104,
-    image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80",
+    image: "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80",
     description:
       "Varanasi's oldest and liveliest riverfront steps where synchronized brass lamps illuminate the sacred Ganga every evening. Sunrise rowboats launch right here for peaceful mist-covered ghat views. Arrive by 5:45 PM or watch from a docked boat."
   },
@@ -1076,7 +1076,7 @@ export const DESTINATIONS = [
     fatiguePoints: 15,
     lat: 30.1036,
     lng: 78.2981,
-    image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80",
+    image: "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80",
     description:
       "A serene confluence promenade where devotional bhajans and floating leaf diyas light the clear Himalayan Ganga at twilight. Calm steps make it easy for families to sit comfortably by the water. Try local aloo-poori stalls near the main market gate."
   },
@@ -1286,7 +1286,7 @@ export const DESTINATIONS = [
     fatiguePoints: 22,
     lat: 22.5851,
     lng: 88.3468,
-    image: "https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=900&q=80",
+    image: "https://images.unsplash.com/photo-1558431382-27e303142255?auto=format&fit=crop&w=900&q=80",
     description:
       "An iconic balanced steel cantilever span carrying trains of commuters and yellow taxis over the Hooghly River. Beneath its eastern pillars lies Mullick Ghat, Asia's vibrant riverside marigold market glowing orange at sunrise. Take a ₹10 ferry across for sweeping steel-span views."
   },
@@ -1320,7 +1320,7 @@ export const DESTINATIONS = [
     fatiguePoints: 20,
     lat: 22.6548,
     lng: 88.3575,
-    image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80",
+    image: "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80",
     description:
       "Set gracefully beside the eastern Hooghly bank, this 1855 crimson-and-ivory temple features iconic nine-spired Bengali Navaratna domes and twelve riverside Shiva shrines. Cross via boat directly to Belur Math opposite. Take the Blue Line Metro straight to Dakshineswar terminal."
   },
@@ -1530,7 +1530,7 @@ export const DESTINATIONS = [
     fatiguePoints: 14,
     lat: 18.5165,
     lng: 73.8561,
-    image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80",
+    image: "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80",
     description:
       "Pune's revered heritage shrine welcoming thousands daily with glowing chandeliers, sandstone pillars, and soulful evening aarti chants. An architectural gem embedded right in the historic old-city bazaar district. Early weekday mornings have quick 10-minute darshan."
   },
@@ -1810,7 +1810,7 @@ export const DESTINATIONS = [
     fatiguePoints: 14,
     lat: 22.3005,
     lng: 73.2041,
-    image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80",
+    image: "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80",
     description:
       "An 18th-century stone-embanked reservoir anchoring Old Vadodara crowned by a towering 111-foot gilded Sarveshwar Mahadev statue. Illuminated walkways circle historic Leheripura and Mandvi bazaar streets each evening. Enjoy street locho and tea along the lakeside railings."
   },
@@ -1829,7 +1829,7 @@ export const DESTINATIONS = [
     fatiguePoints: 16,
     lat: 19.1525,
     lng: 77.3175,
-    image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80",
+    image: "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80",
     description:
       "One of the five revered Sikh Takhts located gracefully beside the Godavari River, gleaming with a two-story gilded marble dome. Built between 1832 and 1837, its peaceful courtyard welcomes visitors from across the world for soulful kirtan and community langar. Cover your head politely inside the sacred premises."
   },
