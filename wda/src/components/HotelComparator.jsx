@@ -6,7 +6,7 @@ import {
   getHotelArchitecturePhoto,
   prebookLiteApiOffer
 } from "../services/api-service";
-import BookingVoucherModal from "./BookingVoucherModal";
+import LocationSearchInput from "./LocationSearchInput";
 
 function formatOfferRef(offerId) {
   const raw = String(offerId || "").trim();
@@ -44,8 +44,6 @@ export default function HotelComparator({
   const [liveHotels, setLiveHotels] = useState([]);
   const [resolvedLocation, setResolvedLocation] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
-
-  const [activeBooking, setActiveBooking] = useState(null);
   const [bookingLoadingId, setBookingLoadingId] = useState("");
 
   useEffect(() => {
@@ -117,22 +115,10 @@ export default function HotelComparator({
 
     setBookingLoadingId("");
 
-    const finalCheckoutUrl = prebookData?.checkoutUrl || hotel.checkoutUrl;
+    const finalCheckoutUrl = prebookData?.checkoutUrl || hotel.checkoutUrl || hotel.googleHotelsUrl;
     if (finalCheckoutUrl) {
       window.open(finalCheckoutUrl, "_blank", "noopener,noreferrer");
-      return;
     }
-
-    setActiveBooking({
-      hotel,
-      offerId: hotel.offerId,
-      prebookId: prebookData?.prebookId || "",
-      checkoutUrl: "",
-      checkIn,
-      checkOut,
-      nights,
-      guests
-    });
   };
 
   return (
@@ -161,17 +147,23 @@ export default function HotelComparator({
               <label htmlFor="hotel-city-search" className="form-label small fw-semibold mb-1">
                 Destination Indian City
               </label>
-              <input
-                id="hotel-city-search"
-                type="search"
-                className="form-control"
-                value={cityInput}
-                onChange={(e) => {
-                  const val = e.target.value;
+              <LocationSearchInput
+                mode="city"
+                size="md"
+                inputId="hotel-city-search"
+                items={knownCities}
+                selectedValue={{ name: cityInput, city: cityInput }}
+                onInputChange={(val) => {
                   setCityInput(val);
                   if (onCityChange) onCityChange(val);
                 }}
+                onSelect={(cityObj) => {
+                  const chosenName = cityObj?.city || cityObj?.name || "";
+                  setCityInput(chosenName);
+                  if (onCityChange) onCityChange(chosenName);
+                }}
                 placeholder="Type any Indian city (e.g. Mumbai, Jaipur, Manali)..."
+                ariaLabel="Destination Indian City"
               />
             </div>
 
@@ -397,35 +389,15 @@ export default function HotelComparator({
 
                       <div className="d-grid gap-2">
                         {hotel.providerType === "google_hotels" && hotel.googleHotelsUrl ? (
-                          <>
-                            <a
-                              href={hotel.googleHotelsUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="btn gt-btn-primary w-100"
-                              data-testid={`book-hotel-${hotel.id}`}
-                            >
-                              Book at Exact Rate &rarr;
-                            </a>
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-outline-secondary w-100"
-                              onClick={() =>
-                                setActiveBooking({
-                                  hotel,
-                                  offerId: hotel.offerId,
-                                  prebookId: "",
-                                  checkoutUrl: "",
-                                  checkIn,
-                                  checkOut,
-                                  nights,
-                                  guests
-                                })
-                              }
-                            >
-                              View Rate Summary Voucher
-                            </button>
-                          </>
+                          <a
+                            href={hotel.googleHotelsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn gt-btn-primary w-100"
+                            data-testid={`book-hotel-${hotel.id}`}
+                          >
+                            Book at Exact Rate &rarr;
+                          </a>
                         ) : (
                           <>
                             <button
@@ -458,8 +430,6 @@ export default function HotelComparator({
           </div>
         )}
       </div>
-
-      <BookingVoucherModal bookingData={activeBooking} onClose={() => setActiveBooking(null)} />
     </section>
   );
 }

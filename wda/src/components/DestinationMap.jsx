@@ -12,8 +12,11 @@ export default function DestinationMap({
   onAddToItinerary,
   landmarkImages = {}
 }) {
+  const hasCoords = Number.isFinite(Number(selectedCity?.lat)) && Number.isFinite(Number(selectedCity?.lng));
+  const safeLat = hasCoords ? Number(selectedCity.lat) : 22.5937;
+  const safeLng = hasCoords ? Number(selectedCity.lng) : 78.9629;
   const activeOsmUrl = selectedCity
-    ? `https://www.openstreetmap.org/?mlat=${selectedCity.lat}&mlon=${selectedCity.lng}#map=12/${selectedCity.lat}/${selectedCity.lng}`
+    ? `https://www.openstreetmap.org/?mlat=${safeLat}&mlon=${safeLng}#map=12/${safeLat}/${safeLng}`
     : "https://www.openstreetmap.org/#map=5/22.5937/78.9629";
 
   const selectedSvgFallback = selectedCity ? getCleanLandmarkFallback(selectedCity) : "";
@@ -28,8 +31,8 @@ export default function DestinationMap({
         <div>
           <h5 className="fw-bold mb-0">Destination Location &amp; Coordinates Preview</h5>
           <small className="text-secondary" data-testid="map-focused-coords">
-            Focused: <strong>{selectedCity?.name}</strong> ({selectedCity?.lat.toFixed(4)}°N,{" "}
-            {selectedCity?.lng.toFixed(4)}°E)
+            Focused: <strong>{selectedCity?.name || selectedCity?.city}</strong> ({safeLat.toFixed(4)}°N,{" "}
+            {safeLng.toFixed(4)}°E)
           </small>
         </div>
         <a
@@ -74,16 +77,16 @@ export default function DestinationMap({
           )}
           <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
             <div>
-              <span className="badge text-bg-primary me-2">{selectedCity.category}</span>
-              <span className="badge text-bg-warning">★ {selectedCity.rating.toFixed(1)}</span>
-              <h5 className="fw-bold mt-2 mb-0">{selectedCity.name}</h5>
+              <span className="badge text-bg-primary me-2">{selectedCity.category || "Destination"}</span>
+              <span className="badge text-bg-warning">★ {Number(selectedCity.rating || 4.5).toFixed(1)}</span>
+              <h5 className="fw-bold mt-2 mb-0">{selectedCity.name || selectedCity.city}</h5>
               <small className="text-secondary">
-                {selectedCity.state ? `${selectedCity.city}, ${selectedCity.state}` : selectedCity.region}
+                {selectedCity.state ? `${selectedCity.city}, ${selectedCity.state}` : selectedCity.region || "India"}
               </small>
             </div>
             <div className="text-md-end">
-              <div className="small fw-semibold">Latitude: {selectedCity.lat.toFixed(4)}° N</div>
-              <div className="small fw-semibold">Longitude: {selectedCity.lng.toFixed(4)}° E</div>
+              <div className="small fw-semibold">Latitude: {safeLat.toFixed(4)}° N</div>
+              <div className="small fw-semibold">Longitude: {safeLng.toFixed(4)}° E</div>
             </div>
           </div>
           <p className="small mb-2">{selectedCity.description || selectedCity.tagline}</p>

@@ -42,6 +42,7 @@ body {
 }
 
 .gt-navbar {
+  z-index: 1035;
   background: transparent;
   border-bottom: 1px solid transparent;
   box-shadow: none;
@@ -505,4 +506,42 @@ body {
   .gt-showcase-stack {
     grid-template-columns: 1fr;
   }
+}
+
+
+.min-w-0 {
+  min-width: 0 !important;
+}
+
+.gt-location-search {
+  min-width: 210px;
+}
+
+.gt-location-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1020;
+  max-height: 270px;
+  overflow-y: auto;
+  background-color: var(--gt-surface);
+  color: var(--gt-text);
+  border-color: var(--gt-border) !important;
+}
+
+.gt-location-option {
+  background: transparent;
+  color: var(--gt-text);
+  border-bottom: 1px solid var(--gt-border) !important;
+  transition: background-color 0.12s ease;
+}
+
+.gt-location-option:last-child {
+  border-bottom: none !important;
+}
+
+.gt-location-option:hover,
+.gt-location-option.active {
+  background-color: var(--gt-surface-muted);
 }

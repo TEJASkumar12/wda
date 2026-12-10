@@ -1,4 +1,9 @@
-import { generateHotelsForCity, normalizeCityLookup } from "../utils/travelLogic.js";
+import {
+  calculateHaversineKm,
+  estimateWalkingMinutes,
+  generateHotelsForCity,
+  normalizeCityLookup
+} from "../utils/travelLogic.js";
 
 export const HOTEL_ARCHITECTURE_PHOTOS = [
   "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80",
@@ -352,8 +357,8 @@ export async function fetchLiteApiHotels({
       const rawHotels = Array.isArray(metaJson?.data)
         ? metaJson.data
         : Array.isArray(metaJson?.hotels)
-        ? metaJson.hotels
-        : [];
+          ? metaJson.hotels
+          : [];
 
       rawHotels.forEach((hotel, idx) => {
         const hid = String(hotel?.id || hotel?.hotelId || "").trim();
@@ -389,26 +394,26 @@ export async function fetchLiteApiHotels({
   const ratesBody =
     matchedHotelIds.length > 0
       ? {
-          hotelIds: matchedHotelIds,
-          checkin: checkIn,
-          checkout: checkOut,
-          currency: "INR",
-          guestNationality: "IN",
-          occupancies: [{ adults: guests }],
-          maxRatesPerHotel: 1
-        }
+        hotelIds: matchedHotelIds,
+        checkin: checkIn,
+        checkout: checkOut,
+        currency: "INR",
+        guestNationality: "IN",
+        occupancies: [{ adults: guests }],
+        maxRatesPerHotel: 1
+      }
       : {
-          checkin: checkIn,
-          checkout: checkOut,
-          currency: "INR",
-          guestNationality: "IN",
-          occupancies: [{ adults: guests }],
-          latitude: lat,
-          longitude: lng,
-          radius: 10000,
-          limit: 20,
-          maxRatesPerHotel: 1
-        };
+        checkin: checkIn,
+        checkout: checkOut,
+        currency: "INR",
+        guestNationality: "IN",
+        occupancies: [{ adults: guests }],
+        latitude: lat,
+        longitude: lng,
+        radius: 10000,
+        limit: 20,
+        maxRatesPerHotel: 1
+      };
 
   const res = await fetch(`${liteBase}/v3.0/hotels/rates`, {
     method: "POST",
@@ -561,8 +566,8 @@ async function fetchRealDirectoryHotels({ lat, lng, cityName, checkIn, checkOut,
           const photoName = p.photos?.[0]?.name || "";
           const realPhotoUrl = photoName
             ? `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=800&key=${encodeURIComponent(
-                config.googlePlacesKey
-              )}`
+              config.googlePlacesKey
+            )}`
             : getHotelArchitecturePhoto(collected.length);
 
           collected.push({
@@ -576,9 +581,8 @@ async function fetchRealDirectoryHotels({ lat, lng, cityName, checkIn, checkOut,
             providerType: "google_hotels",
             providerBadge: "Verified Stay",
             offerId: `GP-${String(p.id || seed).slice(-8)}`,
-            roomCategory: `${idx % 2 === 0 ? "Deluxe Double Room" : "Executive Room"} • ${
-              freeCancel ? "Free Cancellation" : "Live Partner Rates"
-            }`,
+            roomCategory: `${idx % 2 === 0 ? "Deluxe Double Room" : "Executive Room"} • ${freeCancel ? "Free Cancellation" : "Live Partner Rates"
+              }`,
             freeCancellation: freeCancel,
             perNightInr,
             totalStayInr: perNightInr * safeNights,
@@ -633,9 +637,8 @@ async function fetchRealDirectoryHotels({ lat, lng, cityName, checkIn, checkOut,
             providerType: "google_hotels",
             providerBadge: "Verified Stay",
             offerId: `GHL-${seed}`,
-            roomCategory: `${idx % 2 === 0 ? "Deluxe Double Room" : "Superior Queen Room"} • ${
-              freeCancel ? "Free Cancellation" : "Standard Policy"
-            }`,
+            roomCategory: `${idx % 2 === 0 ? "Deluxe Double Room" : "Superior Queen Room"} • ${freeCancel ? "Free Cancellation" : "Standard Policy"
+              }`,
             freeCancellation: freeCancel,
             perNightInr,
             totalStayInr: perNightInr * safeNights,
@@ -704,9 +707,8 @@ async function fetchRealDirectoryHotels({ lat, lng, cityName, checkIn, checkOut,
             providerType: "google_hotels",
             providerBadge: "Verified Stay",
             offerId: `GHL-${el.id}`,
-            roomCategory: `${added % 2 === 0 ? "Deluxe Double Room" : "Premium Suite"} • ${
-              freeCancel ? "Free Cancellation" : "Standard Rate"
-            }`,
+            roomCategory: `${added % 2 === 0 ? "Deluxe Double Room" : "Premium Suite"} • ${freeCancel ? "Free Cancellation" : "Standard Rate"
+              }`,
             freeCancellation: freeCancel,
             perNightInr,
             totalStayInr: perNightInr * safeNights,
@@ -864,5 +866,597 @@ export async function fetchLiveHotels({
     location: resolved,
     source: `Google Hotels Live Directory (${resolved.cityName})`,
     hotels: matchingCurated
+  };
+}
+
+
+function slugifyLocationId(prefix, name, lat, lng) {
+  const slug = String(name || "place")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 32);
+  const coordKey = `${Math.round((Number(lat) || 0) * 100)}-${Math.round((Number(lng) || 0) * 100)}`;
+  return `${prefix}-${slug || "loc"}-${coordKey}`;
+}
+
+export async function searchLiveCities(query, knownCities = [], signal) {
+  const clean = String(query || "").trim();
+  const normalized = normalizeCityLookup(clean);
+
+  const localMatches = (knownCities || [])
+    .filter((c) => {
+      if (!normalized) return true;
+      return (
+        c.name.toLowerCase().includes(normalized) ||
+        c.city.toLowerCase().includes(normalized) ||
+        (c.state || c.region || "").toLowerCase().includes(normalized)
+      );
+    })
+    .map((c) => ({
+      ...c,
+      isLive: false,
+      source: "Curated City"
+    }));
+
+  if (clean.length < 2) {
+    return localMatches.slice(0, 10);
+  }
+
+  const results = [...localMatches];
+  const seen = new Set(
+    localMatches.map((c) => `${(c.city || c.name).toLowerCase()}|${(c.state || "").toLowerCase()}`)
+  );
+
+  const pushCandidate = (candidate) => {
+    const cityName = String(candidate.city || candidate.name || "").trim();
+    if (!cityName || !Number.isFinite(candidate.lat) || !Number.isFinite(candidate.lng)) return;
+    const key = `${cityName.toLowerCase()}|${String(candidate.state || "").toLowerCase()}`;
+    const nameOnlyDup = results.some((r) => r.name.toLowerCase() === cityName.toLowerCase() && Math.abs(r.lat - candidate.lat) < 0.25 && Math.abs(r.lng - candidate.lng) < 0.25);
+    if (seen.has(key) || nameOnlyDup) return;
+    seen.add(key);
+    results.push(candidate);
+  };
+
+  const config = inMemoryApiConfig;
+
+  const omPromise = (async () => {
+    try {
+      const omUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+        clean
+      )}&count=8&language=en&format=json`;
+      const res = await fetch(omUrl, { signal });
+      if (!res.ok) return [];
+      const data = await res.json();
+      const rows = Array.isArray(data?.results) ? data.results : [];
+      const indianRows = rows.filter((r) => String(r.country_code || "").toUpperCase() === "IN");
+      const chosenRows = indianRows.length > 0 ? indianRows : rows;
+      return chosenRows.map((r) => {
+        const regionLabel = [r.admin1, r.country].filter(Boolean).join(", ") || "India";
+        return {
+          id: slugifyLocationId("live-city", r.name, r.latitude, r.longitude),
+          name: r.name,
+          city: r.name,
+          state: regionLabel,
+          region: regionLabel,
+          category: "Destination",
+          rating: 4.5,
+          lat: Number(r.latitude),
+          lng: Number(r.longitude),
+          tagline: `Live geocoded destination in ${regionLabel}.`,
+          isLive: true,
+          source: "Open-Meteo Geocoding"
+        };
+      });
+    } catch (err) {
+      if (err?.name === "AbortError") throw err;
+      return [];
+    }
+  })();
+
+  const geoPromise = (async () => {
+    if (!config.geoapifyKey) return [];
+    try {
+      const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(
+        clean
+      )}&filter=countrycode:in&type=city&limit=6&apiKey=${encodeURIComponent(config.geoapifyKey)}`;
+      const res = await fetch(url, { signal });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return (data?.features || []).map((f) => {
+        const p = f.properties || {};
+        const name = p.city || p.town || p.village || p.name || p.address_line1 || clean;
+        const regionLabel = [p.state, p.country || "India"].filter(Boolean).join(", ");
+        const lat = Number(p.lat ?? f.geometry?.coordinates?.[1]);
+        const lng = Number(p.lon ?? f.geometry?.coordinates?.[0]);
+        return {
+          id: slugifyLocationId("geo-city", name, lat, lng),
+          name,
+          city: name,
+          state: regionLabel,
+          region: regionLabel,
+          category: "Destination",
+          rating: 4.5,
+          lat,
+          lng,
+          tagline: p.formatted || `Live geocoded destination in ${regionLabel}.`,
+          isLive: true,
+          source: "Geoapify Geocoding"
+        };
+      });
+    } catch (err) {
+      if (err?.name === "AbortError") throw err;
+      return [];
+    }
+  })();
+
+  const [omList, geoList] = await Promise.all([omPromise, geoPromise]);
+  [...omList, ...geoList].forEach(pushCandidate);
+
+  if (results.length < 4) {
+    try {
+      const nomUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+        clean
+      )}&countrycodes=in&format=json&addressdetails=1&limit=5`;
+      const res = await fetch(nomUrl, { signal });
+      if (res.ok) {
+        const rows = await res.json();
+        (Array.isArray(rows) ? rows : []).forEach((r) => {
+          const addr = r.address || {};
+          const name = addr.city || addr.town || addr.village || addr.state_district || r.name || clean;
+          const regionLabel = [addr.state, addr.country || "India"].filter(Boolean).join(", ");
+          pushCandidate({
+            id: slugifyLocationId("osm-city", name, r.lat, r.lon),
+            name,
+            city: name,
+            state: regionLabel,
+            region: regionLabel,
+            category: "Destination",
+            rating: 4.4,
+            lat: Number(r.lat),
+            lng: Number(r.lon),
+            tagline: r.display_name || `Live geocoded destination in ${regionLabel}.`,
+            isLive: true,
+            source: "OpenStreetMap Nominatim"
+          });
+        });
+      }
+    } catch (err) {
+      if (err?.name === "AbortError") throw err;
+    }
+  }
+
+  return results.slice(0, 10);
+}
+
+function inferPlaceCategory(types = [], name = "") {
+  const joined = [...(Array.isArray(types) ? types : []), name].join(" ").toLowerCase();
+  if (/(beach|coast|island|lake|sea)/.test(joined)) return "Beach";
+  if (/(park|trek|hill|mountain|adventure|waterfall|valley|peak)/.test(joined)) return "Adventure";
+  return "Heritage";
+}
+
+export async function searchLivePlaces(query, knownPlaces = [], signal) {
+  const clean = String(query || "").trim();
+  const normalized = normalizeCityLookup(clean);
+
+  const localMatches = (knownPlaces || [])
+    .filter((p) => {
+      if (!normalized) return true;
+      return (
+        p.name.toLowerCase().includes(normalized) ||
+        (p.city || "").toLowerCase().includes(normalized) ||
+        (p.state || p.region || "").toLowerCase().includes(normalized) ||
+        (p.category || "").toLowerCase().includes(normalized)
+      );
+    })
+    .map((p) => ({
+      ...p,
+      isLive: false,
+      source: "Curated Spot"
+    }));
+
+  if (clean.length < 2) {
+    return localMatches.slice(0, 12);
+  }
+
+  const results = [...localMatches.slice(0, 6)];
+  const seen = new Set(results.map((p) => `${p.name.toLowerCase()}|${(p.city || "").toLowerCase()}`));
+  const config = inMemoryApiConfig;
+
+  const pushPlace = (place) => {
+    const name = String(place.name || "").trim();
+    if (!name) return;
+    const key = `${name.toLowerCase()}|${String(place.city || "").toLowerCase()}`;
+    if (seen.has(key) || results.some((r) => r.name.toLowerCase() === name.toLowerCase())) return;
+    seen.add(key);
+    results.push(place);
+  };
+
+  const gpPromise = (async () => {
+    if (!config.googlePlacesKey) return [];
+    try {
+      const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Goog-Api-Key": config.googlePlacesKey,
+          "X-Goog-FieldMask":
+            "places.id,places.displayName,places.formattedAddress,places.rating,places.location,places.types"
+        },
+        body: JSON.stringify({
+          textQuery: `${clean}, India`,
+          maxResultCount: 6
+        }),
+        signal
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return (data?.places || []).map((p) => {
+        const name = p.displayName?.text?.trim() || clean;
+        const addr = p.formattedAddress || "India";
+        const addrParts = addr.split(",").map((s) => s.trim()).filter(Boolean);
+        const city = addrParts.length >= 2 ? addrParts[addrParts.length - 3] || addrParts[0] : addrParts[0] || "India";
+        const lat = Number(p.location?.latitude ?? 26.9124);
+        const lng = Number(p.location?.longitude ?? 75.7873);
+        const category = inferPlaceCategory(p.types, name);
+        return {
+          id: `gp-spot-${p.id || slugifyLocationId("gp", name, lat, lng)}`,
+          name,
+          city,
+          state: addr,
+          region: addr,
+          category,
+          rating: Number(p.rating || 4.5),
+          price: 800,
+          fatiguePoints: category === "Adventure" ? 30 : 20,
+          lat,
+          lng,
+          isLive: true,
+          source: "Google Places"
+        };
+      });
+    } catch (err) {
+      if (err?.name === "AbortError") throw err;
+      return [];
+    }
+  })();
+
+  const geoPromise = (async () => {
+    if (!config.geoapifyKey) return [];
+    try {
+      const url = `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(
+        clean
+      )}&filter=countrycode:in&limit=6&apiKey=${encodeURIComponent(config.geoapifyKey)}`;
+      const res = await fetch(url, { signal });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return (data?.features || []).map((f) => {
+        const p = f.properties || {};
+        const name = p.name || p.address_line1 || p.city || clean;
+        const city = p.city || p.town || p.state_district || p.state || "India";
+        const regionLabel = [p.state, p.country || "India"].filter(Boolean).join(", ");
+        const lat = Number(p.lat ?? f.geometry?.coordinates?.[1] ?? 26.9124);
+        const lng = Number(p.lon ?? f.geometry?.coordinates?.[0] ?? 75.7873);
+        const category = inferPlaceCategory([p.category], name);
+        return {
+          id: slugifyLocationId("geo-spot", name, lat, lng),
+          name,
+          city,
+          state: regionLabel,
+          region: regionLabel,
+          category,
+          rating: 4.5,
+          price: 750,
+          fatiguePoints: category === "Adventure" ? 30 : 20,
+          lat,
+          lng,
+          isLive: true,
+          source: "Geoapify Places"
+        };
+      });
+    } catch (err) {
+      if (err?.name === "AbortError") throw err;
+      return [];
+    }
+  })();
+
+  const [gpList, geoList] = await Promise.all([gpPromise, geoPromise]);
+  [...gpList, ...geoList].forEach(pushPlace);
+
+  if (results.length < 6) {
+    try {
+      const nomUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+        clean
+      )}&countrycodes=in&format=json&addressdetails=1&limit=5`;
+      const res = await fetch(nomUrl, { signal });
+      if (res.ok) {
+        const rows = await res.json();
+        (Array.isArray(rows) ? rows : []).forEach((r) => {
+          const addr = r.address || {};
+          const name = r.name || addr.tourism || addr.attraction || addr.city || clean;
+          const city = addr.city || addr.town || addr.state_district || addr.state || "India";
+          const regionLabel = [addr.state, addr.country || "India"].filter(Boolean).join(", ");
+          const category = inferPlaceCategory([r.type, r.class], name);
+          pushPlace({
+            id: slugifyLocationId("osm-spot", name, r.lat, r.lon),
+            name,
+            city,
+            state: regionLabel,
+            region: regionLabel,
+            category,
+            rating: 4.4,
+            price: 600,
+            fatiguePoints: category === "Adventure" ? 30 : 20,
+            lat: Number(r.lat),
+            lng: Number(r.lon),
+            isLive: true,
+            source: "OpenStreetMap Nominatim"
+          });
+        });
+      }
+    } catch (err) {
+      if (err?.name === "AbortError") throw err;
+    }
+  }
+
+  return results.slice(0, 12);
+}
+
+export async function fetchLiveWeather({ lat, lng, signal }) {
+  if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) {
+    return null;
+  }
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(
+      lat
+    )}&longitude=${encodeURIComponent(
+      lng
+    )}&current=temperature_2m,wind_speed_10m,weather_code&timezone=auto`;
+    const res = await fetch(url, { signal });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const cur = data?.current;
+    if (!cur || !Number.isFinite(Number(cur.temperature_2m))) return null;
+    return {
+      temperature: Math.round(Number(cur.temperature_2m)),
+      windspeed: Math.round(Number(cur.wind_speed_10m) || 0),
+      weathercode: Number(cur.weather_code ?? 1),
+      source: "Open-Meteo Live Forecast",
+      isLive: true
+    };
+  } catch (err) {
+    if (err?.name === "AbortError") throw err;
+    return null;
+  }
+}
+
+export async function fetchLiveBusStops({ lat, lng, cityName = "", knownStops = [], signal }) {
+  const safeLat = Number(lat);
+  const safeLng = Number(lng);
+  const collected = [];
+  const seenNames = new Set();
+
+  const addStop = (id, name, stopLat, stopLng, source) => {
+    const cleanName = String(name || "").trim();
+    if (!cleanName || !Number.isFinite(stopLat) || !Number.isFinite(stopLng)) return;
+    const key = cleanName.toLowerCase();
+    if (seenNames.has(key)) return;
+    seenNames.add(key);
+    const distKm = calculateHaversineKm(safeLat, safeLng, stopLat, stopLng);
+    collected.push({
+      id,
+      name: cleanName,
+      distanceKm: distKm,
+      meters: Math.round(distKm * 1000),
+      walkMinutes: estimateWalkingMinutes(distKm),
+      source
+    });
+  };
+
+  if (Number.isFinite(safeLat) && Number.isFinite(safeLng)) {
+    const config = inMemoryApiConfig;
+    if (config.geoapifyKey) {
+      try {
+        const url = `https://api.geoapify.com/v2/places?categories=public_transport.bus&filter=circle:${safeLng},${safeLat},2500&limit=10&apiKey=${encodeURIComponent(
+          config.geoapifyKey
+        )}`;
+        const res = await fetch(url, { signal });
+        if (res.ok) {
+          const data = await res.json();
+          (data?.features || []).forEach((f, idx) => {
+            const p = f.properties || {};
+            const stopLat = Number(p.lat ?? f.geometry?.coordinates?.[1]);
+            const stopLng = Number(p.lon ?? f.geometry?.coordinates?.[0]);
+            addStop(
+              `geo-bus-${idx}-${Math.round(stopLat * 1000)}`,
+              p.name || p.street || `${cityName} Bus Stop`,
+              stopLat,
+              stopLng,
+              "Geoapify Transit"
+            );
+          });
+        }
+      } catch (err) {
+        if (err?.name === "AbortError") throw err;
+      }
+    }
+
+    if (collected.length < 3) {
+      try {
+        const overpassQuery = `[out:json][timeout:10];(node["highway"="bus_stop"](around:2500,${safeLat},${safeLng});node["public_transport"~"platform|stop_position"]["bus"="yes"](around:2500,${safeLat},${safeLng}););out 15;`;
+        const res = await fetch("https://overpass-api.de/api/interpreter", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+          body: `data=${encodeURIComponent(overpassQuery)}`,
+          signal
+        });
+        if (res.ok) {
+          const data = await res.json();
+          (data?.elements || []).forEach((el) => {
+            const name = el.tags?.name || el.tags?.["name:en"] || el.tags?.ref;
+            if (name) {
+              addStop(`osm-bus-${el.id}`, name, Number(el.lat), Number(el.lon), "OpenStreetMap Overpass");
+            }
+          });
+        }
+      } catch (err) {
+        if (err?.name === "AbortError") throw err;
+      }
+    }
+  }
+
+  if (collected.length > 0) {
+    return {
+      stops: collected.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 5),
+      source: collected[0].source,
+      isLive: true
+    };
+  }
+
+  const fallbackStops = (knownStops || [])
+    .map((stop) => {
+      const distKm = calculateHaversineKm(safeLat, safeLng, stop.lat, stop.lon);
+      return {
+        id: stop.id,
+        name: stop.name,
+        distanceKm: distKm,
+        meters: Math.round(distKm * 1000),
+        walkMinutes: estimateWalkingMinutes(distKm),
+        source: "Local Transit Dataset"
+      };
+    })
+    .sort((a, b) => a.distanceKm - b.distanceKm)
+    .slice(0, 5);
+
+  return {
+    stops: fallbackStops,
+    source: "Local Transit Dataset",
+    isLive: false
+  };
+}
+
+export async function fetchNearbyEmergencyAid({ lat, lng, cityName = "", signal }) {
+  const safeLat = Number(lat);
+  const safeLng = Number(lng);
+  if (!Number.isFinite(safeLat) || !Number.isFinite(safeLng)) {
+    return { police: [], hospitals: [] };
+  }
+
+  const police = [];
+  const hospitals = [];
+  const seenPolice = new Set();
+  const seenHospitals = new Set();
+
+  const addItem = (targetList, seenSet, id, name, address, itemLat, itemLng) => {
+    const cleanName = String(name || "").trim();
+    if (!cleanName || !Number.isFinite(itemLat) || !Number.isFinite(itemLng)) return;
+    const key = cleanName.toLowerCase();
+    if (seenSet.has(key)) return;
+    seenSet.add(key);
+    const distanceKm = calculateHaversineKm(safeLat, safeLng, itemLat, itemLng);
+    targetList.push({
+      id,
+      name: cleanName,
+      address: address || cityName || "India",
+      lat: itemLat,
+      lng: itemLng,
+      distanceKm,
+      osmUrl: `https://www.openstreetmap.org/?mlat=${itemLat}&mlon=${itemLng}#map=16/${itemLat}/${itemLng}`
+    });
+  };
+
+  const config = inMemoryApiConfig;
+  if (config.geoapifyKey) {
+    try {
+      const [polRes, hospRes] = await Promise.all([
+        fetch(
+          `https://api.geoapify.com/v2/places?categories=service.police&filter=circle:${safeLng},${safeLat},6000&limit=8&apiKey=${encodeURIComponent(
+            config.geoapifyKey
+          )}`,
+          { signal }
+        ),
+        fetch(
+          `https://api.geoapify.com/v2/places?categories=healthcare.hospital&filter=circle:${safeLng},${safeLat},6000&limit=8&apiKey=${encodeURIComponent(
+            config.geoapifyKey
+          )}`,
+          { signal }
+        )
+      ]);
+
+      if (polRes.ok) {
+        const data = await polRes.json();
+        (data?.features || []).forEach((f, idx) => {
+          const p = f.properties || {};
+          const pLat = Number(p.lat ?? f.geometry?.coordinates?.[1]);
+          const pLng = Number(p.lon ?? f.geometry?.coordinates?.[0]);
+          addItem(
+            police,
+            seenPolice,
+            `geo-pol-${idx}`,
+            p.name || p.address_line1,
+            p.formatted || p.street,
+            pLat,
+            pLng
+          );
+        });
+      }
+
+      if (hospRes.ok) {
+        const data = await hospRes.json();
+        (data?.features || []).forEach((f, idx) => {
+          const p = f.properties || {};
+          const hLat = Number(p.lat ?? f.geometry?.coordinates?.[1]);
+          const hLng = Number(p.lon ?? f.geometry?.coordinates?.[0]);
+          addItem(
+            hospitals,
+            seenHospitals,
+            `geo-hosp-${idx}`,
+            p.name || p.address_line1,
+            p.formatted || p.street,
+            hLat,
+            hLng
+          );
+        });
+      }
+    } catch (err) {
+      if (err?.name === "AbortError") throw err;
+    }
+  }
+
+  if (police.length < 3 || hospitals.length < 3) {
+    try {
+      const overpassQuery = `[out:json][timeout:12];(node["amenity"~"^(police|hospital)$"]["name"](around:6000,${safeLat},${safeLng});way["amenity"~"^(police|hospital)$"]["name"](around:6000,${safeLat},${safeLng}););out center 24;`;
+      const res = await fetch("https://overpass-api.de/api/interpreter", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+        body: `data=${encodeURIComponent(overpassQuery)}`,
+        signal
+      });
+      if (res.ok) {
+        const data = await res.json();
+        (data?.elements || []).forEach((el) => {
+          const amenity = el.tags?.amenity;
+          const name = el.tags?.name || el.tags?.["name:en"];
+          const elLat = Number(el.lat ?? el.center?.lat);
+          const elLng = Number(el.lon ?? el.center?.lon);
+          const addr = [el.tags?.["addr:street"], el.tags?.["addr:suburb"], el.tags?.["addr:city"] || cityName]
+            .filter(Boolean)
+            .join(", ");
+          if (amenity === "police") {
+            addItem(police, seenPolice, `osm-pol-${el.id}`, name, addr, elLat, elLng);
+          } else if (amenity === "hospital") {
+            addItem(hospitals, seenHospitals, `osm-hosp-${el.id}`, name, addr, elLat, elLng);
+          }
+        });
+      }
+    } catch (err) {
+      if (err?.name === "AbortError") throw err;
+    }
+  }
+
+  return {
+    police: police.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 4),
+    hospitals: hospitals.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 4)
   };
 }
