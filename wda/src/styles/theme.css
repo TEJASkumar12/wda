@@ -222,14 +222,28 @@ body {
   max-width: 520px;
 }
 
-.gt-hero-search input {
+.gt-hero-search .gt-location-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.gt-hero-search input,
+.gt-hero-search .form-control {
   border: none;
   background: transparent;
   color: #0f172a;
   padding: 0.55rem 1rem;
   flex: 1;
   outline: none;
+  box-shadow: none;
   font-weight: 500;
+}
+
+.gt-hero-search .form-control:focus {
+  border: none;
+  background: transparent;
+  color: #0f172a;
+  box-shadow: none;
 }
 
 .gt-btn-hero {

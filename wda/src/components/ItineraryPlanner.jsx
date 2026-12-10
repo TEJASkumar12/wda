@@ -11,6 +11,8 @@ export default function ItineraryPlanner({
   destinations,
   selectedCity,
   itinerary,
+  tripDays = 1,
+  onTripDaysChange,
   activeDay,
   onSelectDay,
   onAddItem,
@@ -20,12 +22,24 @@ export default function ItineraryPlanner({
   const [selectedSpot, setSelectedSpot] = useState(
     () => destinations.find((d) => d.id === selectedCity?.id) || destinations[0] || null
   );
-  const [tripDays, setTripDays] = useState(3);
+  const [localTripDays, setLocalTripDays] = useState(tripDays);
+
+  const effectiveTripDays = onTripDaysChange ? tripDays : localTripDays;
+  const updateTripDays = (val) => {
+    const clamped = Math.min(MAX_TRIP_DAYS, Math.max(1, Number(val) || 1));
+    if (onTripDaysChange) {
+      onTripDaysChange(clamped);
+    } else {
+      setLocalTripDays(clamped);
+    }
+  };
 
   useEffect(() => {
-    const maxItemDay = itinerary.reduce((max, item) => Math.max(max, Number(item.day) || 1), 3);
+    const maxItemDay = itinerary.reduce((max, item) => Math.max(max, Number(item.day) || 1), 1);
     const highestNeeded = Math.min(MAX_TRIP_DAYS, Math.max(maxItemDay, Number(activeDay) || 1));
-    setTripDays((prev) => (highestNeeded > prev ? highestNeeded : prev));
+    if (highestNeeded > effectiveTripDays) {
+      updateTripDays(highestNeeded);
+    }
   }, [itinerary, activeDay]);
 
   useEffect(() => {
@@ -48,7 +62,7 @@ export default function ItineraryPlanner({
     }
   }, [selectedCity?.id, selectedCity?.city, selectedCity?.name, destinations]);
 
-  const daysList = getItineraryDaysList(itinerary, tripDays, activeDay);
+  const daysList = getItineraryDaysList(itinerary, effectiveTripDays, activeDay);
   const metrics = computeDayMetrics(itinerary, activeDay);
   const lightSpots = getLightRecommendations(destinations).slice(0, 4);
 
@@ -82,11 +96,11 @@ export default function ItineraryPlanner({
                 max={MAX_TRIP_DAYS}
                 className="form-control"
                 style={{ minWidth: "68px", maxWidth: "74px" }}
-                value={tripDays}
+                value={effectiveTripDays}
                 data-testid="trip-days-input"
                 onChange={(e) => {
                   const next = Math.min(MAX_TRIP_DAYS, Math.max(1, Number(e.target.value) || 1));
-                  setTripDays(next);
+                  updateTripDays(next);
                   if (activeDay > next) onSelectDay(next);
                 }}
               />
@@ -126,11 +140,11 @@ export default function ItineraryPlanner({
                 value={activeDay}
                 onChange={(e) => {
                   const chosenDay = Math.min(MAX_TRIP_DAYS, Math.max(1, Number(e.target.value) || 1));
-                  if (chosenDay > tripDays) setTripDays(chosenDay);
+                  if (chosenDay > effectiveTripDays) updateTripDays(chosenDay);
                   onSelectDay(chosenDay);
                 }}
               >
-                {Array.from({ length: MAX_TRIP_DAYS }, (_, i) => i + 1).map((d) => (
+                {daysList.map((d) => (
                   <option key={d} value={d}>
                     Day {d}
                   </option>

@@ -2,7 +2,8 @@ import {
   calculateHaversineKm,
   estimateWalkingMinutes,
   generateHotelsForCity,
-  normalizeCityLookup
+  normalizeCityLookup,
+  resolveHotelStarCategory
 } from "../utils/travelLogic.js";
 
 export const HOTEL_ARCHITECTURE_PHOTOS = [
@@ -114,6 +115,35 @@ export function buildGoogleHotelsUrl({ hotelName, city, checkIn, checkOut, entit
   return `https://www.google.com/travel/hotels?q=${q}`;
 }
 
+const unsplashHotelPhotoCache = new Map();
+
+export async function fetchUnsplashHotelPhoto(query, fallbackUrl, config = inMemoryApiConfig, signal) {
+  const key = String(query || "").trim().toLowerCase();
+  if (!key || !config?.unsplashKey) return fallbackUrl;
+  if (unsplashHotelPhotoCache.has(key)) {
+    return unsplashHotelPhotoCache.get(key) || fallbackUrl;
+  }
+
+  try {
+    const url = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(
+      query
+    )}&per_page=1&orientation=landscape&client_id=${encodeURIComponent(config.unsplashKey)}`;
+    const res = await fetch(url, { signal });
+    if (!res.ok) {
+      return fallbackUrl;
+    }
+    const data = await res.json();
+    const photo = data?.results?.[0]?.urls?.regular || data?.results?.[0]?.urls?.small || "";
+    if (photo) {
+      unsplashHotelPhotoCache.set(key, photo);
+      return photo;
+    }
+  } catch (err) {
+    if (err?.name === "AbortError") throw err;
+  }
+  return fallbackUrl;
+}
+
 export async function resolveCityCoordinates(cityName, knownCities = [], signal) {
   const clean = String(cityName || "").trim();
   const normalized = normalizeCityLookup(clean || "Jaipur");
@@ -131,6 +161,33 @@ export async function resolveCityCoordinates(cityName, knownCities = [], signal)
       lng: Number(localMatch.lng),
       source: "City Registry"
     };
+  }
+
+  const config = inMemoryApiConfig;
+  if (config.geoapifyKey && clean) {
+    try {
+      const geoUrl = `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(
+        clean
+      )}&filter=countrycode:in&type=city&limit=3&apiKey=${encodeURIComponent(config.geoapifyKey)}`;
+      const res = await fetch(geoUrl, { signal });
+      if (res.ok) {
+        const data = await res.json();
+        const feat = data?.features?.[0];
+        const props = feat?.properties || {};
+        const latVal = Number(props.lat ?? feat?.geometry?.coordinates?.[1]);
+        const lngVal = Number(props.lon ?? feat?.geometry?.coordinates?.[0]);
+        if (Number.isFinite(latVal) && Number.isFinite(lngVal)) {
+          return {
+            cityName: props.city || props.town || props.name || titleCase(clean),
+            lat: latVal,
+            lng: lngVal,
+            source: "Geoapify Autocomplete"
+          };
+        }
+      }
+    } catch (err) {
+      if (err?.name === "AbortError") throw err;
+    }
   }
 
   try {
@@ -297,12 +354,19 @@ export async function fetchAmadeusHotels({
         String(offer.policies?.refundable?.cancellationRefund || "").toUpperCase().includes("REFUNDABLE") ||
         (Array.isArray(offer.policies?.cancellations) && offer.policies.cancellations.length > 0);
       const hotelName = titleCase(h.name || `${cityName} Amadeus Stay`);
+      const rating = Number((4.2 + (hashValue(hotelName) % 7) * 0.1).toFixed(1));
+      const starCategory = resolveHotelStarCategory({
+        rawStars: h.rating,
+        name: hotelName,
+        rating
+      });
 
       return {
         id: `amd-${h.hotelId || idx}`,
         name: hotelName,
         city: `${cityName}, India`,
-        rating: Number((4.2 + (hashValue(hotelName) % 7) * 0.1).toFixed(1)),
+        starCategory,
+        rating,
         reviewCount: 280 + (hashValue(hotelName) % 900),
         image: getHotelArchitecturePhoto(idx),
         amenities: [
@@ -377,10 +441,16 @@ export async function fetchLiteApiHotels({
           hotel.hotelImages?.[0]?.url ||
           getHotelArchitecturePhoto(idx);
 
+        const resolvedRating = Number(hotel.rating || hotel.stars || 4.5);
         hotelMetaById.set(hid, {
           name,
           address: addressLine || `${cityName}, India`,
-          rating: Number(hotel.rating || hotel.stars || 4.5),
+          starCategory: resolveHotelStarCategory({
+            rawStars: hotel.stars,
+            name,
+            rating: resolvedRating
+          }),
+          rating: resolvedRating,
           reviewCount: Number(hotel.reviewCount || 320),
           image: photoUrl
         });
@@ -459,11 +529,19 @@ export async function fetchLiteApiHotels({
         item.thumbnail ||
         getHotelArchitecturePhoto(idx);
 
+      const resolvedRating = Number(Number(meta?.rating || item.rating || 4.5).toFixed(1));
+      const starCategory = resolveHotelStarCategory({
+        rawStars: meta?.starCategory ?? item.stars,
+        name: hotelName,
+        rating: resolvedRating
+      });
+
       return {
         id: `lite-${hid || idx}`,
         name: hotelName,
         city: addressText || `${cityName}, India`,
-        rating: Number(Number(meta?.rating || item.rating || 4.5).toFixed(1)),
+        starCategory,
+        rating: resolvedRating,
         reviewCount: meta?.reviewCount || item.reviewCount || 320,
         image: hotelImage,
         amenities: [
@@ -529,6 +607,14 @@ function priceLevelToInr(priceLevel, seed) {
   return 3100 + (seed % 7) * 260;
 }
 
+function cleanHotelText(value) {
+  return String(value || "")
+    .replace(/\s*\(\s*(correct\s*location|exact\s*location|approx\.?\s*location|temporarily\s*closed|closed)\s*\)/gi, "")
+    .replace(/\s*,\s*-\s*/g, ", ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 async function fetchRealDirectoryHotels({ lat, lng, cityName, checkIn, checkOut, nights, config, signal }) {
   const safeNights = Math.max(1, Number(nights) || 1);
   const collected = [];
@@ -543,9 +629,9 @@ async function fetchRealDirectoryHotels({ lat, lng, cityName, checkIn, checkOut,
           "Content-Type": "application/json",
           "X-Goog-Api-Key": config.googlePlacesKey,
           "X-Goog-FieldMask":
-            "places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.photos"
+            "places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.photos,places.priceLevel"
         },
-        body: JSON.stringify({ textQuery: `top rated hotels in ${cityName}, India`, maxResultCount: 9 }),
+        body: JSON.stringify({ textQuery: `top rated hotels in ${cityName}, India`, maxResultCount: 12 }),
         signal
       });
       if (res.ok) {
@@ -553,14 +639,19 @@ async function fetchRealDirectoryHotels({ lat, lng, cityName, checkIn, checkOut,
         const places = Array.isArray(data?.places) ? data.places : [];
         let added = 0;
         places.forEach((p, idx) => {
-          const name = p.displayName?.text?.trim();
-          if (!name || seenNames.has(name.toLowerCase()) || collected.length >= 9) return;
+          const name = cleanHotelText(p.displayName?.text);
+          if (!name || seenNames.has(name.toLowerCase()) || collected.length >= 12) return;
           seenNames.add(name.toLowerCase());
           added += 1;
 
-          const address = p.formattedAddress || `${cityName}, India`;
+          const address = cleanHotelText(p.formattedAddress || `${cityName}, India`);
           const seed = hashValue(name);
           const rating = Number(Number(p.rating || 4.4).toFixed(1));
+          const starCategory = resolveHotelStarCategory({
+            priceLevel: p.priceLevel,
+            name,
+            rating
+          });
           const perNightInr = Math.round((rating >= 4.7 ? 5600 : rating >= 4.4 ? 3800 : 2500) + (seed % 7) * 240);
           const freeCancel = idx % 3 !== 2;
           const photoName = p.photos?.[0]?.name || "";
@@ -574,6 +665,8 @@ async function fetchRealDirectoryHotels({ lat, lng, cityName, checkIn, checkOut,
             id: `gp-${p.id || idx}`,
             name,
             city: address,
+            starCategory,
+            priceLevel: p.priceLevel || "",
             rating,
             reviewCount: Number(p.userRatingCount || 120),
             image: realPhotoUrl,
@@ -606,39 +699,53 @@ async function fetchRealDirectoryHotels({ lat, lng, cityName, checkIn, checkOut,
 
   if (collected.length < 6 && config.geoapifyKey) {
     try {
-      const geoUrl = `https://api.geoapify.com/v2/places?categories=accommodation.hotel&filter=circle:${lng},${lat},15000&limit=9&apiKey=${encodeURIComponent(
+      const geoUrl = `https://api.geoapify.com/v2/places?categories=accommodation.hotel,accommodation.guest_house&filter=circle:${lng},${lat},25000&limit=20&apiKey=${encodeURIComponent(
         config.geoapifyKey
       )}`;
       const res = await fetch(geoUrl, { signal });
       if (res.ok) {
         const data = await res.json();
         const features = (data?.features || []).filter((f) => f.properties?.name);
-        let added = 0;
+        const geoCandidates = [];
         features.forEach((f, idx) => {
           const props = f.properties;
-          const name = props.name.trim();
-          if (!name || seenNames.has(name.toLowerCase()) || collected.length >= 9) return;
+          const name = cleanHotelText(props.name);
+          if (!name || seenNames.has(name.toLowerCase())) return;
           seenNames.add(name.toLowerCase());
-          added += 1;
 
-          const address = props.formatted || `${props.suburb || cityName}, India`;
+          const address = cleanHotelText(props.formatted || `${props.suburb || cityName}, India`);
           const seed = hashValue(name);
+          const rating = Number((4.0 + ((seed % 9) * 0.1)).toFixed(1));
+          const rawStars =
+            props.datasource?.raw?.stars ??
+            props.accommodation?.stars ??
+            props.stars ??
+            null;
+          const starCategory = resolveHotelStarCategory({
+            rawStars,
+            name,
+            categories: props.categories,
+            rating
+          });
           const perNightInr = 2150 + (seed % 8) * 250;
           const freeCancel = idx % 2 === 0;
+          const fallbackImg = getHotelArchitecturePhoto(collected.length + geoCandidates.length);
 
-          collected.push({
-            id: `geo-${seed}-${collected.length}`,
+          geoCandidates.push({
+            id: `geo-${seed}-${collected.length + geoCandidates.length}`,
             name,
             city: address,
-            rating: Number((4.0 + ((seed % 9) * 0.1)).toFixed(1)),
+            starCategory,
+            rating,
             reviewCount: 210 + (seed % 840),
-            image: getHotelArchitecturePhoto(collected.length),
+            image: fallbackImg,
             amenities: ["Verified Stay", freeCancel ? "Free Cancellation" : "Flexible Check-in"],
             providerType: "google_hotels",
             providerBadge: "Verified Stay",
             offerId: `GHL-${seed}`,
-            roomCategory: `${idx % 2 === 0 ? "Deluxe Double Room" : "Superior Queen Room"} • ${freeCancel ? "Free Cancellation" : "Standard Policy"
-              }`,
+            roomCategory: `${idx % 2 === 0 ? "Deluxe Double Room" : "Superior Queen Room"} • ${
+              freeCancel ? "Free Cancellation" : "Standard Policy"
+            }`,
             freeCancellation: freeCancel,
             perNightInr,
             totalStayInr: perNightInr * safeNights,
@@ -653,7 +760,26 @@ async function fetchRealDirectoryHotels({ lat, lng, cityName, checkIn, checkOut,
             lng: f.geometry?.coordinates?.[0] ?? lng
           });
         });
-        if (added > 0) sourcesUsed.push("Geoapify Places");
+
+        const sortedGeo = geoCandidates
+          .sort((a, b) => b.starCategory - a.starCategory || b.rating - a.rating || b.reviewCount - a.reviewCount)
+          .slice(0, Math.max(1, 9 - collected.length));
+
+        const enrichedGeo = await Promise.all(
+          sortedGeo.map(async (item, idx) => {
+            if (!config.unsplashKey || idx >= 4) return item;
+            const photo = await fetchUnsplashHotelPhoto(
+              `${item.name} ${cityName} hotel`,
+              item.image,
+              config,
+              signal
+            );
+            return { ...item, image: photo };
+          })
+        );
+
+        collected.push(...enrichedGeo);
+        if (enrichedGeo.length > 0) sourcesUsed.push("Geoapify Places");
       }
     } catch (err) {
       if (err?.name === "AbortError") throw err;
@@ -675,13 +801,20 @@ async function fetchRealDirectoryHotels({ lat, lng, cityName, checkIn, checkOut,
         let added = 0;
         for (const el of rawNodes) {
           if (collected.length >= 9) break;
-          const name = el.tags.name.trim();
+          const name = cleanHotelText(el.tags.name);
           const key = name.toLowerCase();
           if (!name || seenNames.has(key)) continue;
           seenNames.add(key);
           added += 1;
 
           const seed = hashValue(name);
+          const rating = Number((4.0 + ((seed % 9) * 0.1)).toFixed(1));
+          const starCategory = resolveHotelStarCategory({
+            rawStars: el.tags?.stars ?? null,
+            name,
+            tourismTag: el.tags?.tourism,
+            rating
+          });
           const perNightInr = 2100 + (seed % 10) * 260;
           const freeCancel = added % 3 !== 2;
           const addressParts = [
@@ -690,13 +823,14 @@ async function fetchRealDirectoryHotels({ lat, lng, cityName, checkIn, checkOut,
             el.tags["addr:suburb"],
             el.tags["addr:city"] || cityName
           ].filter(Boolean);
-          const address = addressParts.length > 0 ? addressParts.join(", ") : cityName;
+          const address = cleanHotelText(addressParts.length > 0 ? addressParts.join(", ") : cityName);
 
           collected.push({
             id: `osm-${el.id}`,
             name,
             city: address,
-            rating: Number((4.0 + ((seed % 9) * 0.1)).toFixed(1)),
+            starCategory,
+            rating,
             reviewCount: 185 + (seed % 920),
             image: getHotelArchitecturePhoto(collected.length),
             amenities: [
@@ -731,9 +865,17 @@ async function fetchRealDirectoryHotels({ lat, lng, cityName, checkIn, checkOut,
   }
 
   if (collected.length > 0) {
+    const rankedHotels = [...collected]
+      .sort(
+        (a, b) =>
+          (b.starCategory || 0) - (a.starCategory || 0) ||
+          (b.rating || 0) - (a.rating || 0) ||
+          (b.reviewCount || 0) - (a.reviewCount || 0)
+      )
+      .slice(0, 9);
     return {
       source: `${sourcesUsed.join(" + ")} + Google Hotels Live (${cityName})`,
-      hotels: collected.slice(0, 9)
+      hotels: rankedHotels
     };
   }
 
@@ -742,6 +884,8 @@ async function fetchRealDirectoryHotels({ lat, lng, cityName, checkIn, checkOut,
 
 export async function fetchLiveHotels({
   cityName,
+  lat = null,
+  lng = null,
   knownCities = [],
   curatedHotels = [],
   checkIn,
@@ -753,7 +897,19 @@ export async function fetchLiveHotels({
 }) {
   const safeNights = Math.max(1, Number(nights) || 1);
   const safeGuests = Math.max(1, Number(guests) || 2);
-  const resolved = await resolveCityCoordinates(cityName, knownCities, signal);
+  const hasExplicitCoords =
+    Number.isFinite(Number(lat)) &&
+    Number.isFinite(Number(lng)) &&
+    (Number(lat) !== 0 || Number(lng) !== 0);
+
+  const resolved = hasExplicitCoords
+    ? {
+        cityName: titleCase(cityName || "India"),
+        lat: Number(lat),
+        lng: Number(lng),
+        source: "Selected City"
+      }
+    : await resolveCityCoordinates(cityName, knownCities, signal);
 
   const liveProvidersUsed = [];
   const combinedLiveHotels = [];
@@ -957,9 +1113,9 @@ export async function searchLiveCities(query, knownCities = [], signal) {
   const geoPromise = (async () => {
     if (!config.geoapifyKey) return [];
     try {
-      const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(
+      const url = `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(
         clean
-      )}&filter=countrycode:in&type=city&limit=6&apiKey=${encodeURIComponent(config.geoapifyKey)}`;
+      )}&filter=countrycode:in&type=city&limit=8&apiKey=${encodeURIComponent(config.geoapifyKey)}`;
       const res = await fetch(url, { signal });
       if (!res.ok) return [];
       const data = await res.json();
@@ -981,7 +1137,7 @@ export async function searchLiveCities(query, knownCities = [], signal) {
           lng,
           tagline: p.formatted || `Live geocoded destination in ${regionLabel}.`,
           isLive: true,
-          source: "Geoapify Geocoding"
+          source: "Geoapify Autocomplete"
         };
       });
     } catch (err) {
@@ -990,8 +1146,8 @@ export async function searchLiveCities(query, knownCities = [], signal) {
     }
   })();
 
-  const [omList, geoList] = await Promise.all([omPromise, geoPromise]);
-  [...omList, ...geoList].forEach(pushCandidate);
+  const [geoList, omList] = await Promise.all([geoPromise, omPromise]);
+  [...geoList, ...omList].forEach(pushCandidate);
 
   if (results.length < 4) {
     try {
@@ -1027,6 +1183,105 @@ export async function searchLiveCities(query, knownCities = [], signal) {
   }
 
   return results.slice(0, 10);
+}
+
+function buildAttractionMeta(category, name, addressLine, cityName) {
+  if (category === "Beach") {
+    return {
+      price: 600,
+      fatiguePoints: 18,
+      bestTime: "5:30 AM – 8:00 PM • Best at Sunrise & Sunset",
+      description: `${name} offers relaxing scenic water views and coastal walks around ${cityName}. ${
+        addressLine ? `Located near ${addressLine}.` : ""
+      }`.trim()
+    };
+  }
+  if (category === "Adventure") {
+    return {
+      price: 1200,
+      fatiguePoints: 30,
+      bestTime: "6:00 AM – 6:30 PM • Comfortable Walking Footwear",
+      description: `${name} is a popular outdoor attraction and nature spot near ${cityName}. ${
+        addressLine ? `Located near ${addressLine}.` : ""
+      }`.trim()
+    };
+  }
+  return {
+    price: 800,
+    fatiguePoints: 22,
+    bestTime: "8:00 AM – 7:00 PM • Ideal Morning Visit",
+    description: `${name} highlights the local heritage and landmarks of ${cityName}. ${
+      addressLine ? `Located near ${addressLine}.` : ""
+    }`.trim()
+  };
+}
+
+export async function fetchCityAttractions({ cityName, stateName = "India", lat, lng, signal }) {
+  const safeLat = Number(lat);
+  const safeLng = Number(lng);
+  const cleanCity = titleCase(cityName || "India");
+  const config = inMemoryApiConfig;
+
+  if (!config.geoapifyKey || !Number.isFinite(safeLat) || !Number.isFinite(safeLng)) {
+    return { source: "Fallback", attractions: [] };
+  }
+
+  try {
+    const url = `https://api.geoapify.com/v2/places?categories=tourism.sights,tourism.attraction,heritage,natural,leisure.park&filter=circle:${safeLng},${safeLat},25000&limit=20&apiKey=${encodeURIComponent(
+      config.geoapifyKey
+    )}`;
+    const res = await fetch(url, { signal });
+    if (!res.ok) {
+      return { source: "Fallback", attractions: [] };
+    }
+
+    const data = await res.json();
+    const features = Array.isArray(data?.features) ? data.features : [];
+    const seen = new Set();
+    const attractions = [];
+
+    features.forEach((f, idx) => {
+      const props = f.properties || {};
+      const name = cleanHotelText(props.name);
+      if (!name || name.toLowerCase() === cleanCity.toLowerCase() || seen.has(name.toLowerCase())) {
+        return;
+      }
+      seen.add(name.toLowerCase());
+
+      const pLat = Number(props.lat ?? f.geometry?.coordinates?.[1] ?? safeLat);
+      const pLng = Number(props.lon ?? f.geometry?.coordinates?.[0] ?? safeLng);
+      const category = inferPlaceCategory(props.categories, name);
+      const seed = hashValue(`${cleanCity}-${name}`);
+      const addressLine = cleanHotelText(props.address_line2 || props.street || props.suburb || "");
+      const meta = buildAttractionMeta(category, name, addressLine, cleanCity);
+
+      attractions.push({
+        id: slugifyLocationId("geo-att", name, pLat, pLng),
+        name,
+        city: cleanCity,
+        state: props.state ? `${props.state}, India` : stateName || "India",
+        region: props.state ? `${props.state}, India` : stateName || "India",
+        category,
+        rating: Number((4.3 + ((seed % 7) * 0.1)).toFixed(1)),
+        price: meta.price,
+        bestTime: meta.bestTime,
+        fatiguePoints: meta.fatiguePoints,
+        lat: pLat,
+        lng: pLng,
+        description: meta.description,
+        isLive: true,
+        source: "Geoapify Places"
+      });
+    });
+
+    return {
+      source: attractions.length > 0 ? "Geoapify Places API" : "Fallback",
+      attractions: attractions.slice(0, 20)
+    };
+  } catch (err) {
+    if (err?.name === "AbortError") throw err;
+    return { source: "Fallback", attractions: [] };
+  }
 }
 
 function inferPlaceCategory(types = [], name = "") {
