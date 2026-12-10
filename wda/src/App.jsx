@@ -333,11 +333,11 @@ export default function App() {
                 <div className="row g-4">
                   <div className="col-12 col-lg-7">
                     <DestinationMap
+                      allPlaces={DESTINATIONS}
                       filteredPlaces={filteredPlaces}
                       selectedCity={selectedCity}
                       onSelectCity={handleSelectCitySync}
                       onAddToItinerary={handleAddToItinerary}
-                      landmarkImages={landmarkImages}
                     />
                   </div>
                   <div className="col-12 col-lg-5">

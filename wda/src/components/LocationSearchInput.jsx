@@ -13,7 +13,8 @@ export default function LocationSearchInput({
   testId,
   size = "sm",
   className = "",
-  formatOptionSubtext
+  formatOptionSubtext,
+  clearOnSelect = false
 }) {
   const generatedId = useId();
   const resolvedInputId = inputId || `loc-search-${generatedId}`;
@@ -82,7 +83,7 @@ export default function LocationSearchInput({
     if (!item) return;
     setIsEditing(false);
     setIsOpen(false);
-    setQuery(item.name || item.city || "");
+    setQuery(clearOnSelect ? "" : item.name || item.city || "");
     if (onSelect) onSelect(item);
   };
 
