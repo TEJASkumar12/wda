@@ -5,6 +5,7 @@ import {
   getLightRecommendations,
   MAX_TRIP_DAYS
 } from "../utils/travelLogic";
+import LocationSearchInput from "./LocationSearchInput";
 
 export default function ItineraryPlanner({
   destinations,
@@ -16,7 +17,9 @@ export default function ItineraryPlanner({
   onRemoveItem,
   onReorderItem
 }) {
-  const [quickSpotId, setQuickSpotId] = useState(selectedCity?.id || destinations[0]?.id || "");
+  const [selectedSpot, setSelectedSpot] = useState(
+    () => destinations.find((d) => d.id === selectedCity?.id) || destinations[0] || null
+  );
   const [tripDays, setTripDays] = useState(3);
 
   useEffect(() => {
@@ -32,11 +35,18 @@ export default function ItineraryPlanner({
     );
     const targetSpot = exactMatch || cityFirstMatch;
     if (targetSpot) {
-      setQuickSpotId(targetSpot.id);
-    } else if (destinations.length > 0 && !destinations.some((d) => d.id === quickSpotId)) {
-      setQuickSpotId(destinations[0].id);
+      setSelectedSpot(targetSpot);
+    } else if (selectedCity?.name) {
+      setSelectedSpot({
+        ...selectedCity,
+        price: selectedCity.price || 800,
+        fatiguePoints: selectedCity.fatiguePoints || 25,
+        category: selectedCity.category || "Heritage"
+      });
+    } else if (destinations.length > 0 && !selectedSpot) {
+      setSelectedSpot(destinations[0]);
     }
-  }, [selectedCity?.id, selectedCity?.city, destinations]);
+  }, [selectedCity?.id, selectedCity?.city, selectedCity?.name, destinations]);
 
   const daysList = getItineraryDaysList(itinerary, tripDays, activeDay);
   const metrics = computeDayMetrics(itinerary, activeDay);
@@ -126,25 +136,26 @@ export default function ItineraryPlanner({
                   </option>
                 ))}
               </select>
-              <select
-                className="form-select form-select-sm w-auto"
-                aria-label="Choose destination to add"
-                data-testid="itinerary-spot-select"
-                value={quickSpotId}
-                onChange={(e) => setQuickSpotId(e.target.value)}
-              >
-                {destinations.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name} ({d.fatiguePoints || 25} pts • ₹{(d.price || 3500).toLocaleString("en-IN")})
-                  </option>
-                ))}
-              </select>
+              <LocationSearchInput
+                mode="place"
+                items={destinations}
+                selectedValue={selectedSpot}
+                onSelect={(place) => setSelectedSpot(place)}
+                placeholder="Search any spot or landmark..."
+                ariaLabel="Search destination to add"
+                testId="itinerary-spot-select"
+                formatOptionSubtext={(d) =>
+                  `${d.city || d.state || "India"} • ${d.fatiguePoints || 25} pts • ₹${(
+                    d.price || 800
+                  ).toLocaleString("en-IN")}`
+                }
+              />
               <button
                 type="button"
                 className="btn btn-sm gt-btn-primary"
+                disabled={!selectedSpot}
                 onClick={() => {
-                  const found = destinations.find((d) => d.id === quickSpotId);
-                  if (found) onAddItem(found, activeDay);
+                  if (selectedSpot) onAddItem(selectedSpot, activeDay);
                 }}
               >
                 + Add to Day {activeDay}
@@ -212,7 +223,7 @@ export default function ItineraryPlanner({
 
           {metrics.dayItems.length === 0 ? (
             <div className="text-center text-secondary py-4" data-testid="itinerary-empty-state">
-              No places added yet. Select a spot from the dropdown above or click + Add on any Explore card.
+              No places added yet. Search any spot above or click + Add on any Explore card.
             </div>
           ) : (
             <ul className="list-group">
